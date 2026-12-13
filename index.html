@@ -8,4 +8,20 @@
 .photoLightbox{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.96);display:flex;align-items:center;justify-content:center;padding:58px 15px 25px;cursor:zoom-out}
 .photoLightbox img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;object-position:center;box-shadow:none}
 .photoClose{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;border:0;border-radius:50%;width:44px;height:44px;background:#343943;color:#fff;font-size:30px;line-height:1;cursor:pointer}
-</style></head><body><main id="app"></main><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="app.js?v=1.3" defer></script></body></html>
+
+/* v1.4: exercise detail layout, unchanged V3 device card layout */
+.exerciseSummary{display:flex;align-items:flex-start;gap:14px;min-width:0}
+.exerciseSummary .hero{width:116px;height:116px;flex:0 0 116px;border-radius:13px;font-size:28px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.exerciseTags{flex:1;min-width:0}
+.exerciseTags .tagHeading{color:var(--muted);font-size:12px;margin:2px 0 5px}
+.exerciseTags .tags{margin:0 0 12px;gap:5px}
+.exerciseSummary .hero img,.thumb img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:transparent}
+/* Body-level modal: not clipped or resized by exercise cards */
+#photoOverlay[hidden]{display:none!important}
+body.photoOpen{overflow:hidden}
+#photoOverlay{position:fixed;inset:0;z-index:9999}
+#photoOverlay .photoLightbox{position:absolute;inset:0;z-index:1;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 70px) 18px calc(env(safe-area-inset-bottom) + 25px)}
+#photoOverlay .photoLightbox img{display:block;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;transform:none!important}
+#photoOverlay .photoClose{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:16px;z-index:2}
+@media(max-width:350px){.exerciseSummary .hero{width:100px;height:100px;flex-basis:100px}.exerciseSummary{gap:10px}}
+</style></head><body><main id="app"></main><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="app.js?v=1.4" defer></script></body></html>
