@@ -94,4 +94,29 @@ header{margin-bottom:13px}.menuBtn{margin-left:auto;display:flex;align-items:cen
 .statsOpenBtn{color:#b8f34a!important}
 .statsOpenBtn svg{stroke:#b8f34a!important;fill:none!important;width:25px;height:25px}
 @media(max-width:390px){.variantPanel .deviceTop{gap:6px}.variantPanel .deviceTop .thumb{width:48px;height:48px;flex-basis:48px}.variantPanel .deviceIcons .iconBtn{padding:4px 2px}.variantPanel .deviceIcons .glyph{width:18px;height:18px}}
-</style></head><body><main id="app"></main><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="app.js?v=1.10.6" defer></script></body></html>
+
+/* v1.10.7: iPhone-safe variant editing and consistent action buttons */
+html,body{width:100%;max-width:100%;overflow-x:clip}
+#app{width:100%;max-width:680px;min-width:0}
+.variantPanel{width:100%;max-width:100%;min-width:0}
+.variantPanel .deviceTop,.variantPanel .variantBottom{max-width:100%;min-width:0}
+.variantPanel .deviceTop .grow,.variantPanel .variantValues{min-width:0}
+.variantPanel .deviceIcons{min-width:0}
+.variantPanel .variantActions{min-width:0}
+.variantPanel .grid2{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:100%;min-width:0}
+.variantPanel .grid2>div{min-width:0}
+.variantPanel .grid2 .field{display:block;width:100%;min-width:0;max-width:100%;font-size:16px}
+.variantPanel .logFormHead{margin-bottom:5px}
+.variantPanel .logSaveRow{margin-top:18px;width:100%;min-width:0}
+.variantPanel .logSaveRow .btn{display:block;width:100%;max-width:100%}
+.variantPanel .variantActions>.btn,.variantPanel .logSaveRow .btn{
+  font-size:14px;font-weight:700;line-height:1.25;min-height:44px;
+  padding:11px 8px;border-radius:10px;white-space:normal;
+}
+input.field,textarea.field,select.field,.sectionSticky .searchField .field{font-size:16px}
+@media(max-width:390px){
+  .variantPanel .variantActions>.btn,.variantPanel .logSaveRow .btn{font-size:14px;padding:10px 5px}
+  .variantPanel .variantBottom{gap:8px}
+  .variantPanel .variantActions{width:47%;flex:0 0 47%}
+}
+</style></head><body><main id="app"></main><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="app.js?v=1.10.7" defer></script></body></html>
