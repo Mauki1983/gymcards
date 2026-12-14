@@ -120,7 +120,7 @@ input.field,textarea.field,select.field,.sectionSticky .searchField .field{font-
   .variantPanel .variantActions{width:47%;flex:0 0 47%}
 }
 
-/* v1.10.8: compact variant card */
+/* v1.10.9: compact variant card */
 .variantPanel{padding:14px;min-height:0;height:auto}
 .variantPanel .deviceTop{align-items:center;gap:8px}
 .variantPanel .deviceTop .thumb{width:64px;height:64px;flex:0 0 64px}
@@ -135,7 +135,30 @@ input.field,textarea.field,select.field,.sectionSticky .searchField .field{font-
 .variantPanel .planRow>span{white-space:nowrap;font-size:clamp(8px,2.55vw,11px);letter-spacing:-.15px}
 .variantPanel .miniToggle{width:30px;min-width:30px;height:19px;padding:2px;flex-shrink:0}
 .variantPanel .miniToggle .knob{width:15px;height:15px}
-.variantPanel .miniToggle.on .knob{transform:translateX(11px)}
+
 .variantPanel .variantActions>.btn,.variantPanel .logSaveRow .btn{font-size:13px;font-weight:700;min-height:40px;padding:8px 5px;line-height:1.2;border-radius:10px}
 @media(max-width:360px){.variantPanel .deviceTop .thumb{width:56px;height:56px;flex-basis:56px}.variantPanel .deviceIcons{gap:2px}.variantPanel .deviceIcons .iconBtn{min-width:26px;padding:3px}.variantPanel .planRow>span{font-size:8px}}
-</style></head><body><main id="app"></main><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="app.js?v=1.10.8" defer></script></body></html>
+
+/* v1.10.9: shared action controls; navigation and content cards unchanged */
+:root{--action-height:40px;--action-font:14px;--action-radius:10px;--action-gap:8px}
+.btn,.sectionSticky .head .btn,.sectionSticky .searchFilterBtn,.variantPanel .variantActions>.btn,.variantPanel .logSaveRow .btn,.statsMetrics button,.statsModes button,.statsFilter .filterToggle{height:var(--action-height);min-height:var(--action-height);font-size:var(--action-font);font-weight:700;line-height:1.15;border-radius:var(--action-radius);padding:0 8px;display:inline-flex;align-items:center;justify-content:center;text-align:center;min-width:0}
+.sectionSticky .exerciseSearchRow{gap:var(--action-gap);margin-top:8px;align-items:center}
+.sectionSticky .searchField{height:var(--action-height);min-height:0;gap:6px}
+.sectionSticky .searchField .field{font-size:16px;height:100%;padding:0;line-height:normal}
+.sectionSticky .searchField .field::placeholder{font-size:14px}
+.sectionSticky .searchField .glyph{width:18px;height:18px}
+.categoryActions{margin:12px 0;gap:var(--action-gap);flex-wrap:nowrap;align-items:center}
+.categoryActions .btn{flex:0 1 auto;white-space:nowrap;padding-inline:10px}
+.categoryActions .btn:first-child{flex:1 1 auto}
+.variantPanel .variantActions{gap:var(--action-gap)}
+.variantPanel .planRow{gap:4px;min-height:25px}
+.variantPanel .planRow>span{font-size:clamp(9px,2.6vw,11px);letter-spacing:-.2px;white-space:normal;overflow-wrap:normal}
+.variantPanel .miniToggle{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:flex-start;box-sizing:border-box;width:36px;min-width:36px;height:22px;padding:3px;border:0;flex:0 0 36px;overflow:hidden}
+.variantPanel .miniToggle.on{justify-content:flex-end}
+.variantPanel .miniToggle .knob,.variantPanel .miniToggle.on .knob{display:block;width:16px;height:16px;flex:0 0 16px;transform:none;margin:0}
+.variantPanel .logSaveRow{margin-top:16px}
+.variantPanel .logSaveRow .btn{display:flex}
+.variantPanel .deviceTop .grow{padding-top:0}
+.variantPanel .deviceIcons .iconBtn{flex-shrink:0}
+@media(max-width:350px){.categoryActions .btn{white-space:normal;padding-inline:5px}.variantPanel .planRow>span{font-size:9px}}
+</style></head><body><main id="app"></main><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="app.js?v=1.10.9" defer></script></body></html>
