@@ -188,3 +188,24 @@ render();
 document.addEventListener('gesturestart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 document.addEventListener('gesturechange',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+
+// Suppress vertical overscroll at the document boundary on older iOS versions.
+let boundaryTouch=null;
+document.addEventListener('touchstart',e=>{
+  boundaryTouch=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!boundaryTouch||e.touches.length!==1)return;
+  const t=e.touches[0],dx=t.clientX-boundaryTouch.x,dy=t.clientY-boundaryTouch.y;
+  if(Math.abs(dy)<5||Math.abs(dx)>=Math.abs(dy))return;
+  const root=document.scrollingElement||document.documentElement;
+  for(let el=e.target instanceof Element?e.target:null;el&&el!==root&&el!==document.body;el=el.parentElement){
+    if(/auto|scroll/.test(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight+1){
+      if(dy>0?el.scrollTop>1:el.scrollTop+el.clientHeight<el.scrollHeight-1)return;
+    }
+  }
+  if((dy>0&&root.scrollTop<=1)||(dy<0&&root.scrollTop+root.clientHeight>=root.scrollHeight-1)){
+    if(e.cancelable)e.preventDefault();
+  }
+},{passive:false});
+for(const type of ['touchend','touchcancel'])document.addEventListener(type,()=>{boundaryTouch=null},{passive:true});
