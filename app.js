@@ -167,7 +167,21 @@ document.addEventListener('touchend',e=>{
 },{passive:true});
 document.addEventListener('touchcancel',()=>{edgeSwipe=null},{passive:true});
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{db=JSON.parse(e.newValue);render()}catch{}}});
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  // Check on launch, foreground and reconnection; never clear user storage.
+  const sw=navigator.serviceWorker;
+  let registration, checking=false;
+  const checkUpdate=async()=>{
+    if(checking || !navigator.onLine)return;
+    checking=true;
+    try{registration=registration||await sw.register('./sw.js',{updateViaCache:'none'});await registration.update();}catch(e){}finally{checking=false;}
+  };
+  // Do not reload a live workout or unsaved form. New assets apply on next launch.
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
+  window.addEventListener('pageshow',checkUpdate);
+  window.addEventListener('online',checkUpdate);
+  checkUpdate();
+}
 render();
 
 // v1.10.5: iOS Safari gesture zoom prevention. Single-finger scrolling and horizontal chart swipes remain enabled.
