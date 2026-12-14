@@ -65,4 +65,15 @@ header{margin-bottom:13px}.menuBtn{margin-left:auto;display:flex;align-items:cen
 .sectionSticky .head h1,.sectionSticky>h1{margin:8px 0 10px}
 .sectionSticky .exerciseSearchRow{margin-bottom:0}
 @media(max-width:390px){.sectionSticky .head .btn{font-size:12px;padding:10px 9px}}
-</style></head><body><main id="app"></main><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="app.js?v=1.10.2" defer></script></body></html>
+
+/* v1.10.3: restore original two-column search/filter toolbar on iPhone */
+.sectionSticky{border-bottom:1px solid #414750;padding-bottom:11px;margin-bottom:12px;box-shadow:0 2px 0 rgba(0,0,0,.10)}
+.sectionSticky .exerciseSearchRow{display:flex;flex-direction:row;align-items:stretch;gap:8px;width:100%;min-width:0;margin:6px 0 0}
+.sectionSticky .searchField{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;width:0;position:relative;background:#343943;border:1px solid #505662;border-radius:10px;padding:0 10px}
+.sectionSticky .searchField>span{display:flex;flex:0 0 auto;color:#a9b0bc}
+.sectionSticky .searchField .field{display:block;flex:1 1 auto;width:100%;min-width:0;border:0;background:transparent;outline:0;padding:12px 0;border-radius:0;font-size:14px}
+.sectionSticky .searchField:focus-within{outline:2px solid var(--lime);outline-offset:0}
+.sectionSticky .searchFilterBtn{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:10px 11px;font-size:13px}
+.sectionSticky .searchFilterBtn .glyph{width:18px;height:18px;flex-shrink:0}
+@media(max-width:390px){.sectionSticky .exerciseSearchRow{gap:7px}.sectionSticky .searchField{padding:0 8px}.sectionSticky .searchFilterBtn{padding:10px 9px;font-size:12px}}
+</style></head><body><main id="app"></main><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="app.js?v=1.10.3" defer></script></body></html>
