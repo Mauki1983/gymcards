@@ -69,6 +69,7 @@ const scrollMemory=new Map();const viewKey=()=>[state.screen,state.tab,state.cat
 function show(screen){scrollMemory.set(viewKey(),window.scrollY);state.screen=screen;state.notice='';render();window.scrollTo(0,0)}
 function restoreScroll(){const y=scrollMemory.get(viewKey());if(y!==undefined){window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y))}else window.scrollTo(0,0)}
 function back(){if(state.screen==='settings'){state.screen=settingsReturn;render();restoreScroll();return}if(state.confirm){state.confirm=null;render();return}if(state.screen==='stats'){state.screen='home';state.notice='';render();restoreScroll();return}if(state.screen==='cardForm'&&!state.editing){state.screen='home';state.tab='all';state.category=null;state.cardId=null;state.cardOrigin=null;state.notice='';state.noticeDeviceId=null;render();restoreScroll();return}if(state.screen==='home'&&state.category&&['muscles','plans'].includes(state.tab)){action('backCategory',{dataset:{}});return}if(['history','notes','deviceForm','cardForm'].includes(state.screen)){state.screen='card';state.notice='';render();restoreScroll();return}if(state.screen==='assign'){state.screen='home';state.notice='';render();restoreScroll();return}if(state.screen==='card'){state.openLog=null;state.screen='home';state.notice='';render();restoreScroll();return}state.screen='home';state.notice='';render();restoreScroll()}
+function renderStatsFilter(){const sc=$('statsScroll');const left=sc?sc.scrollLeft:null;state.statsAutoScroll=false;render();const next=$('statsScroll');if(next&&left!==null)next.scrollLeft=left;}
 function action(a,el){if(!['recordLog','saveLog','clearNotice','toggleNextPlanned'].includes(a)){state.noticeDeviceId=null;state.notice=''}const id=Number(el.dataset.id),name=el.dataset.name,delta=Number(el.dataset.delta);switch(a){
 case 'settings':settingsReturn=state.screen;state.menuOpen=false;show('settings');break;
 case 'theme':theme=el.dataset.id==='pink'?'pink':'dark';try{localStorage.setItem(THEME_KEY,theme)}catch{}applyTheme();render();break;
@@ -76,9 +77,9 @@ case 'menu':state.menuOpen=!state.menuOpen;render();break;
 case 'openStats':state.statsAutoScroll=true;show('stats');break;
 case 'statsMode':state.statsMode=el.dataset.mode;state.statsSelected=null;state.statsAutoScroll=true;render();break;
 case 'statsMetric':state.statsMetric=el.dataset.metric;state.statsSelected=null;state.statsAutoScroll=true;render();break;
-case 'statsFilterOpen':state.statsFilterOpen=!state.statsFilterOpen;render();break;
-case 'statsFilter':state.statsFilters=toggle(state.statsFilters,name);state.statsAutoScroll=true;render();break;
-case 'statsClearFilters':state.statsFilters=[];state.statsAutoScroll=true;render();break;
+case 'statsFilterOpen':state.statsFilterOpen=!state.statsFilterOpen;renderStatsFilter();break;
+case 'statsFilter':state.statsFilters=toggle(state.statsFilters,name);renderStatsFilter();break;
+case 'statsClearFilters':state.statsFilters=[];renderStatsFilter();break;
 case 'statsYear':state.statsYear+=delta;state.statsSelected=null;state.statsAutoScroll=true;render();break;
 case 'statsSelect':{const sc=$('statsScroll'),left=sc?sc.scrollLeft:0;state.statsSelected=el.dataset.key;render();if($('statsScroll'))$('statsScroll').scrollLeft=left;break}
 case 'toggleLogDay':{const date=el.dataset.date;state.expandedLogDays=state.expandedLogDays.includes(date)?state.expandedLogDays.filter(d=>d!==date):[...state.expandedLogDays,date];render();break}
