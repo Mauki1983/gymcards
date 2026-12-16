@@ -126,6 +126,21 @@ const scrollMemory=new Map();const viewKey=()=>[state.screen,state.tab,state.cat
 function show(screen){scrollMemory.set(viewKey(),window.scrollY);state.screen=screen;state.notice='';render();window.scrollTo(0,0)}
 function restoreScroll(){const y=scrollMemory.get(viewKey());if(y!==undefined){window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y))}else window.scrollTo(0,0)}
 function back(){if(state.allSortDraft){state.allSortDraft=null;render();return}if(focus.active&&!state.confirm){if(state.screen!=='focus'){focus.drafts.delete(state.deviceId);state.screen='focus';state.notice='';state.noticeDeviceId=null;render();window.scrollTo(0,focus.y)}return}if(state.screen==='guide'){state.screen=guideReturn;render();restoreScroll();return}if(state.screen==='settings'){state.screen=settingsReturn;render();restoreScroll();return}if(state.confirm){state.confirm=null;render();return}if(state.screen==='stats'){state.screen='home';state.notice='';render();restoreScroll();return}if(state.screen==='cardForm'&&!state.editing){state.screen='home';state.tab='all';state.category=null;state.cardId=null;state.cardOrigin=null;state.notice='';state.noticeDeviceId=null;render();restoreScroll();return}if(state.screen==='home'&&state.category&&['muscles','plans'].includes(state.tab)){action('backCategory',{dataset:{}});return}if(['history','notes','deviceForm','cardForm'].includes(state.screen)){state.screen='card';state.notice='';render();restoreScroll();return}if(state.screen==='assign'){state.screen='home';state.notice='';render();restoreScroll();return}if(state.screen==='card'){state.openLog=null;state.screen='home';state.notice='';render();restoreScroll();return}state.screen='home';state.notice='';render();restoreScroll()}
+function centerLogForm(id){
+  requestAnimationFrame(()=>{
+    if(state.screen!=='card'||state.openLog!==id)return;
+    const head=document.querySelector('.variantPanel .logFormHead');
+    const end=document.querySelector('.variantPanel .logSaveRow');
+    const header=document.querySelector('.stickyHeader');
+    if(!head||!end)return;
+    const viewport=window.visualViewport;
+    const top=Math.max(viewport?viewport.offsetTop:0,header?header.getBoundingClientRect().bottom:0);
+    const bottom=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
+    const a=head.getBoundingClientRect().top,b=end.getBoundingClientRect().bottom;
+    const delta=b-a>bottom-top-16?a-top-8:(a+b-top-bottom)/2;
+    if(Math.abs(delta)>1)window.scrollTo({top:Math.max(0,window.scrollY+delta),behavior:'smooth'});
+  });
+}
 function renderStatsFilter(){const sc=$('statsScroll');const left=sc?sc.scrollLeft:null;state.statsAutoScroll=false;render();const next=$('statsScroll');if(next&&left!==null)next.scrollLeft=left;}
 function action(a,el){if(!['recordLog','saveLog','clearNotice','toggleNextPlanned'].includes(a)){state.noticeDeviceId=null;state.notice=''}const id=Number(el.dataset.id),name=el.dataset.name,delta=Number(el.dataset.delta);switch(a){
 case 'focusMode':state.allSortDraft=null;state.allSortOpen=false;if(!focus.active){focus.returnState={...state};focus.normalY=window.scrollY;focus.active=true;state.menuOpen=false;state.screen='focus';state.confirm=null;render();window.scrollTo(0,0)}else{focus.active=false;Object.assign(state,focus.returnState);state.menuOpen=false;render();window.scrollTo(0,focus.normalY)}break;
@@ -187,7 +202,7 @@ case 'saveDevice':{const n=($('deviceName')?.value||'').trim(),s=$('deviceStudio
 case 'moveDevice':{const a=db.devices,i=a.findIndex(d=>d.id===id);if(i<0)break;const peers=a.map((d,k)=>({d,k})).filter(x=>x.d.card===a[i].card&&x.d.studio===a[i].studio),pos=peers.findIndex(x=>x.d.id===id),j=pos+delta;if(j>=0&&j<peers.length){[a[i],a[peers[j].k]]=[a[peers[j].k],a[i]];save();render()}break}
 case 'toggleNextPlanned':{const d=device(id);d.plannedNext=!d.plannedNext;save();render();break}
 case 'recordLog':{const d=device(id),existing=d.history.find(h=>h.date===today());if(existing){state.notice='Heute bereits aufgezeichnet. Zum Bearbeiten auf „Werte ändern“ tippen.';state.noticeDeviceId=id;render();break}if(!last(d)){state.openLog=id;state.logWeight='';state.logReps='';state.logPlanned=!!d.plannedNext;render();break}const h=last(d);d.history.push({date:today(),weight:h.weight,reps:h.reps,unit:unitOf(d),planned:!!d.plannedNext});state.openLog=null;state.notice='Training für heute aufgezeichnet.';state.noticeDeviceId=id;save();render();break}
-case 'openLog':{const d=device(id),h=d.history.find(x=>x.date===today())||last(d);state.openLog=id;state.logWeight=h?String(h.weight):'';state.logReps=h?String(h.reps):'';state.logPlanned=d.history.some(x=>x.date===today())?!!h.planned:!!d.plannedNext;render();break}
+case 'openLog':{const d=device(id),h=d.history.find(x=>x.date===today())||last(d);state.openLog=id;state.logWeight=h?String(h.weight):'';state.logReps=h?String(h.reps):'';state.logPlanned=d.history.some(x=>x.date===today())?!!h.planned:!!d.plannedNext;render();centerLogForm(id);break}
 case 'closeLog':state.openLog=null;render();break;
 case 'togglePlanned':state.logPlanned=!state.logPlanned;render();break;
 case 'saveLog':{const d=device(state.openLog);if(!validLog()){state.notice='Bitte gültige Werte für Gewicht und Wiederholungen eingeben.';render();break}const h=d.history.find(x=>x.date===today());const previous=[...d.history].filter(x=>x.date<today()).sort((a,b)=>b.date.localeCompare(a.date))[0];const increased=!!previous&&unitOf(previous)===unitOf(d)&&Number(state.logWeight)>Number(previous.weight);const values={unit:unitOf(d),weight:Number(state.logWeight),reps:Number(state.logReps),planned:h?!!h.planned:!!d.plannedNext};if(h)Object.assign(h,values);else d.history.push({date:today(),...values});if(increased&&d.plannedNext)d.plannedNext=false;state.openLog=null;state.notice=increased?'Gewichtssteigerung gespeichert.':'Training für heute aufgezeichnet.';state.noticeDeviceId=d.id;save();render();break}
