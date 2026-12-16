@@ -5,3 +5,6 @@ const noticeTranslations={"Dein Trainingsprotokoll":"Your workout log","Training
 const translateNotice=s=>language==='en'?(noticeTranslations[s]||s):s;
 function setLanguage(v){language=v==='en'?'en':'de';document.documentElement.lang=language;try{localStorage.setItem('gymcards-language',language)}catch{}}
 document.documentElement.lang=language;
+
+const studioLabel=s=>s==='Studioübergreifend'?uiText(s,'All gyms'):s;
+Object.assign(noticeTranslations,{"Training für heute aufgezeichnet.": "Today's workout recorded.", "Gewichtssteigerung gespeichert.": "Weight increase saved.", "Bitte gültige Werte für Gewicht und Wiederholungen eingeben.": "Please enter valid weight and rep values.", "Studio enthält noch Geräte. Bitte Geräte vorher löschen oder umordnen.": "This gym still contains machines. Delete or reassign them first.", "Zuerst alle Karteikarten aus dieser Kategorie entfernen.": "Remove all exercises from this category first.", "Bitte eine Bilddatei auswählen.": "Please select an image file.", "Das Foto konnte nicht verarbeitet werden.": "The photo could not be processed.", "Backup konnte nicht gelesen werden.": "Could not read backup."});
