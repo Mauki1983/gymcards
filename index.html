@@ -27,7 +27,7 @@ body.photoOpen{overflow:hidden}
 
 /* v1.5: persistent four-section navigation with lime divider */
 header{margin-bottom:13px}.menuBtn{margin-left:auto;display:flex;align-items:center;gap:6px;border:1px solid #444a54;border-radius:22px;background:transparent;color:#cbd0d7;padding:8px 11px;font-size:13px;white-space:nowrap}.menuBtn .glyph{width:18px;height:18px}
-.tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;border-top:0;padding-top:0;margin:0}.tab{min-height:74px;padding:8px 2px;font-size:clamp(9px,2.4vw,11px);gap:6px;min-width:0}.tab span .glyph{width:22px;height:22px}.navDivider{height:2px;background:var(--lime);margin:14px 0 18px;border-radius:2px}.navTop{width:100%}.mainMenu{background:#22262e;border:1px solid #41464f;border-radius:14px;padding:8px;margin-bottom:12px}.mainMenu button{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:0;border-bottom:1px solid #343943;background:transparent;color:#fff;text-align:left}.mainMenu button .glyph{color:var(--lime)}.mainMenu p{margin:8px 12px}.logEntry{display:flex;align-items:center;gap:11px;width:100%;text-align:left;color:#fff;border:0}.logEntry .grow{display:flex;flex-direction:column;gap:5px}.logDay{margin-top:20px;text-transform:capitalize}.thumb img{object-fit:contain}
+.tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;border-top:0;padding-top:0;margin:0}.tab{min-height:74px;padding:8px 2px;font-size:clamp(9px,2.4vw,11px);gap:6px;min-width:0}.tab span .glyph{width:22px;height:22px}.navDivider{height:2px;background:var(--lime);margin:14px 0 9px;border-radius:2px}.navTop{width:100%}.mainMenu{background:#22262e;border:1px solid #41464f;border-radius:14px;padding:8px;margin-bottom:12px}.mainMenu button{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:0;border-bottom:1px solid #343943;background:transparent;color:#fff;text-align:left}.mainMenu button .glyph{color:var(--lime)}.mainMenu p{margin:8px 12px}.logEntry{display:flex;align-items:center;gap:11px;width:100%;text-align:left;color:#fff;border:0}.logEntry .grow{display:flex;flex-direction:column;gap:5px}.logDay{margin-top:20px;text-transform:capitalize}.thumb img{object-fit:contain}
 .glyph image{width:22px;height:22px}.tab .glyph image{filter:none}.tab.active .glyph image{filter:brightness(0)}
 
 /* v1.7: Mask follows the selected tab's currentColor on iOS Safari. */
@@ -264,7 +264,7 @@ html,body{overscroll-behavior:none;touch-action:pan-x pan-y}
 .navTop .tabs .tab[data-id="log"]::before{content:"";position:absolute;left:-3px;top:10px;bottom:10px;width:1px;background:#555A63;pointer-events:none}
 html[data-theme="pink"] .navTop .tabs .tab[data-id="log"]::before{background:#B4B8C0}
 /* v2.1.4: only the All Exercises controls */
-.allExerciseHead .head{gap:6px;flex-wrap:nowrap}.allExerciseHead .head h1{white-space:nowrap;min-width:0;font-size:clamp(16px,4.6vw,22px)}
+.allExerciseHead .head{gap:6px;flex-wrap:nowrap}.allExerciseHead .head h1{white-space:nowrap;min-width:0;font-size:23px;white-space:normal;overflow-wrap:normal}
 .allHeadActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:0 0 auto;width:clamp(154px,48vw,220px)}
 .allExerciseHead .allHeadActions .btn{width:100%;padding:0 4px;gap:3px;font-size:12px;white-space:nowrap}.allHeadActions .glyph{width:15px;height:15px;flex-shrink:0}
 .allExerciseHead .exerciseSearchRow>.btn{flex:0 0 auto;white-space:nowrap}.allExerciseHead .searchField{min-width:0;flex:1}.allSortStatus{margin-top:7px}.allEditActions{display:flex;gap:8px}.allEditActions .btn{flex:1}.allSortMenu button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;color:inherit;border:0;padding:12px 4px;text-align:left}.allSortMenu button+button{border-top:1px solid var(--sub)}
@@ -277,4 +277,9 @@ html[data-theme="pink"] .navTop .tabs .tab[data-id="log"]::before{background:#B4
 .exerciseDragging{cursor:grabbing}
 .categoryActions .planSortStable{position:relative}.categoryActions .planSortSizer{visibility:hidden}.categoryActions .planSortVisible{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;pointer-events:none}
 .allSortStatus{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}.planDragHint{margin-top:-4px}
-</style></head><body><main id="app"></main><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.8" defer></script><script src="anleitung.js?v=3.0.8" defer></script><script src="app.js?v=3.0.8" defer></script></body></html>
+
+.filterActions{display:flex;gap:8px;margin-top:12px}.filterActions>.btn{flex:1;min-width:0}
+.allExerciseHead .filterContent.expanded,.allExerciseHead .allSortMenu{margin-top:8px}
+#portraitNotice{display:none}
+@media (orientation:landscape) and (hover:none) and (pointer:coarse) and (max-height:600px){#portraitNotice{display:flex;position:fixed;inset:0;z-index:2147483647;background:var(--bg);color:var(--lime);align-items:center;justify-content:center;text-align:center;padding:24px;font-size:23px;font-weight:700;touch-action:none}#app,#photoOverlay{visibility:hidden}body{overflow:hidden}}
+</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.10" defer></script><script src="anleitung.js?v=3.0.10" defer></script><script src="app.js?v=3.0.10" defer></script></body></html>
