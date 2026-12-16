@@ -258,6 +258,9 @@ html,body{overscroll-behavior:none;touch-action:pan-x pan-y}
 
 /* Anleitung: ausschließlich neue Seite */
 .guidePage .guideTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0 3px}.guidePage .guideTabs .tab{min-height:65px;font-size:12px}.guidePage .guideContent{padding:16px;line-height:1.55;font-size:14px}.guidePage .guideContent section{border-top:1px solid var(--sub);padding:16px 0 8px}.guidePage .guideContent h3{color:var(--lime);font-size:16px;margin:0 0 12px}.guidePage .guideContent p{margin:0 0 12px}.guidePage .guideContent ul,.guidePage .guideContent ol{padding-left:22px;margin:0 0 12px}.guidePage .guideContent li{margin:4px 0}.guidePage .guideContent h2{margin:0 0 14px}html[data-theme="pink"] .guidePage .guideContent h3{color:#c90070}
-.navTop .tab[data-id="log"]:not(.active){background:#343943}
-html[data-theme="pink"] .navTop .tab[data-id="log"]:not(.active){background:#B4B8C0}
-</style></head><body><main id="app"></main><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="anleitung.js?v=2.1.2" defer></script><script src="app.js?v=2.1.2" defer></script></body></html>
+/* v2.1.3: compact main navigation and subtle logbook separator only */
+.navTop .tabs .tab{min-height:63px;padding-block:2.5px}
+.navTop .tabs .tab[data-id="log"]{position:relative}
+.navTop .tabs .tab[data-id="log"]::before{content:"";position:absolute;left:-3px;top:10px;bottom:10px;width:1px;background:#555A63;pointer-events:none}
+html[data-theme="pink"] .navTop .tabs .tab[data-id="log"]::before{background:#B4B8C0}
+</style></head><body><main id="app"></main><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="anleitung.js?v=2.1.3" defer></script><script src="app.js?v=2.1.3" defer></script></body></html>
