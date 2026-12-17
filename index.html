@@ -335,4 +335,43 @@ html[data-theme="pink"] .filteredCount{color:#c90070}
 .focusList .focusDoneRow{margin:0}
 .focusList .focusResultCount{margin:0;min-width:0;flex:none}
 .focusList .focusHideDone{min-width:0}
-</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.27" defer></script><script src="anleitung.js?v=3.0.27" defer></script><script src="app.js?v=3.0.27" defer></script></body></html>
+/* v3.0.28: approved detail card, record controls and photo placeholders */
+.back.roundBack,.scopedExerciseHead .compactAllActions>.back.roundBack{border:0;background:#292e36;color:var(--lime);width:34px;height:34px;min-width:34px;display:inline-grid;place-items:center;border-radius:50%;padding:0;flex:0 0 34px}
+.back.roundBack .glyph{width:19px;height:19px}
+html[data-theme="pink"] .back.roundBack{background:#f0f1f3;color:var(--lime)}
+.thumb.photoPlaceholder{border-radius:50%;border:1px solid #626975;background:#292e36;color:#828995}
+.thumb.photoPlaceholder.variantPlaceholder{background:#828995;color:#292e36}
+html[data-theme="pink"] .thumb.photoPlaceholder{border-color:#b7bbc4;background:#f0f1f3;color:#969ba5}
+html[data-theme="pink"] .thumb.photoPlaceholder.variantPlaceholder{background:#969ba5;color:#f0f1f3}
+.photoPlaceholder svg{width:62%;height:62%;display:block}
+.cardDetailSticky.sectionSticky{padding:0 0 9px;margin-bottom:12px}
+.cardDetailSticky .cardDetailSummary{margin:0 0 8px;max-height:30vh;overflow:auto;overscroll-behavior:contain}
+.cardDetailSummary .row{align-items:center}
+.cardDetailSummary .thumb{width:88px;height:88px;flex:0 0 88px}
+.cardDetailName{gap:4px;align-items:center}
+.cardDetailName .cardname{overflow-wrap:anywhere}
+.cardDetailName .iconBtn{flex:none;padding:5px;line-height:1}
+.cardDetailName .glyph{width:19px;height:19px}
+.cardDetailNav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.variantsHeading{display:flex;align-items:center;gap:8px}
+.variantsHeading h2{margin:0;font-size:19px}
+.variantPanel{background:#2b3038}
+html[data-theme="pink"] .variantPanel{background:#f0f1f3}
+.variantPanel .reservedStatus{visibility:hidden}
+.variantPanel .doneStatus{min-height:14px;line-height:14px;margin-top:3px}
+.variantPanel .variantBottom{align-items:start;gap:8px}
+.variantPanel .variantValues{display:grid;grid-template-rows:16px 34px 28px 28px;min-width:0}
+.variantPanel .variantValues .status{font-size:11px;line-height:14px;margin:0;overflow-wrap:normal}
+.variantPanel .variantWeight.variantValueEdit{background:transparent;color:inherit;border:0;text-align:left;display:flex;align-items:center;gap:4px;padding:2px 0;margin:0;font-size:clamp(14px,4vw,18px);font-weight:700;line-height:1.2;min-width:0}
+.variantValueEdit span{min-width:0;overflow-wrap:anywhere}
+.variantValueEdit .glyph{width:15px;height:15px;flex:none;color:var(--lime)}
+.variantPanel .variantActions.focusActions{display:grid;gap:5px;width:49%;flex:0 0 49%}
+.variantPanel .variantActions.focusActions button{justify-content:space-between;text-align:left;min-height:32px;line-height:1.1;gap:4px}
+.variantPanel .variantActions.focusActions button:disabled{opacity:1;cursor:default}
+.variantPanel .variantActions .focusRecord{margin:0 3px}
+.variantPanel .variantInputRow.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;align-items:end;gap:8px}
+.variantPanel .variantInputRow .logSaveRow{margin:0;width:36px;align-self:end;height:var(--action-height);display:flex;align-items:center;justify-content:center}
+.variantPanel .recordSaveIcon{border:0;background:transparent;padding:0;display:grid;place-items:center;width:36px;height:36px}
+.variantPanel .recordSaveIcon .focusRecord{margin:0}
+@media(max-width:350px){.cardDetailSummary .thumb{width:72px;height:72px;flex-basis:72px}.variantPanel .variantActions.focusActions button{font-size:10px}}
+</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.28" defer></script><script src="anleitung.js?v=3.0.28" defer></script><script src="app.js?v=3.0.28" defer></script></body></html>
