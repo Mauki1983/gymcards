@@ -305,17 +305,19 @@ html[data-theme="pink"] .logStatsRound{color:#c90070}
 .scopedExerciseHead .scopedExerciseTitle h1{margin:8px 0 0}
 .scopedExerciseHead .allSortStatus{margin-top:5px}
 .assignSticky>h1{margin:4px 0 0;overflow-wrap:anywhere}
+/* v3.0.26: compact live sort rows, no separate direction buttons */
 .allSortMenu.panel,.categorySortPanel.panel{padding:8px}
-.allSortMenu>.sortManualRow,.allSortMenu>.sortPair,.allSortMenu>.sortSingle{display:flex;align-items:center;gap:6px;min-height:36px;height:36px;padding:3px 4px;margin:0;font-size:12px;line-height:1.2}
-.allSortMenu>*+*{border-top:1px solid var(--sub)}
-.allSortMenu .sortSingle{justify-content:space-between;min-width:0;text-align:left;background:none;border:0;border-radius:0;font-size:12px;font-weight:400}
-.allSortMenu>.sortSingle{border-top:1px solid var(--sub)}
-.allSortMenu .sortManualRow>.sortSingle{flex:1;padding:0;gap:6px;height:28px;justify-content:flex-start}
-.allSortMenu .sortSingle .status{font-size:12px;flex:none}
-.allSortMenu>.sortPair>button,.allSortMenu .sortManualRow>.sortEdit{display:flex;align-items:center;justify-content:center;min-height:28px;height:28px;padding:0 6px;font-size:12px;line-height:1.2;font-weight:400;white-space:nowrap;border:0;border-radius:8px;background:var(--sub);color:inherit;text-align:center}
-.allSortMenu>.sortPair>button{flex:0 0 76px;width:76px}
-.allSortMenu .sortManualRow>.sortEdit{flex:0 0 auto;width:auto;color:var(--lime)}
-html[data-theme="pink"] .allSortMenu .sortManualRow>.sortEdit{color:#c90070}
-.allSortMenu>.sortPair>button[aria-pressed=true]{background:var(--lime);color:var(--bg)}
-html[data-theme="pink"] .allSortMenu>.sortPair>button[aria-pressed=true]{color:white}
-</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.25" defer></script><script src="anleitung.js?v=3.0.25" defer></script><script src="app.js?v=3.0.25" defer></script></body></html>
+.allSortMenu>.sortManualRow,.allSortMenu>.sortOption{display:flex;align-items:center;gap:6px;min-height:36px;height:36px;padding:3px 4px;margin:0;font-size:12px;line-height:1.2}
+.allSortMenu>.sortOption{justify-content:space-between;border-top:1px solid var(--sub)}
+.allSortMenu .sortOption{background:none;border-radius:0;font-size:12px;font-weight:400;text-align:left}
+.allSortMenu .sortManualRow>.sortOption{flex:1;min-width:0;height:28px;padding:0;justify-content:flex-start;border:0}
+.allSortMenu .sortOption .sortDirection{color:var(--muted)}
+.allSortMenu .sortOption[aria-pressed=true],.allSortMenu .sortOption[aria-pressed=true] .sortDirection{color:var(--lime)}
+.allSortMenu .sortManualRow>.sortEdit{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-height:28px;height:28px;padding:0 10px;font-size:12px;line-height:1.2;font-weight:400;white-space:nowrap;border:0;border-radius:8px;background:var(--sub);color:var(--lime)}
+html[data-theme="pink"] .allSortMenu .sortManualRow>.sortEdit,html[data-theme="pink"] .allSortMenu .sortOption[aria-pressed=true],html[data-theme="pink"] .allSortMenu .sortOption[aria-pressed=true] .sortDirection{color:#c90070}
+.allSortMenu>.sortCollapse{display:flex;align-items:center;justify-content:center;width:44px;height:26px;margin:4px auto 0;padding:0;border:0;background:transparent;color:var(--muted)}
+.allSortStatus>span:last-child{margin-left:auto;text-align:right}
+.filteredCount{color:var(--lime)}
+html[data-theme="pink"] .filteredCount{color:#c90070}
+.focusResultCount{margin-top:4px}
+</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.26" defer></script><script src="anleitung.js?v=3.0.26" defer></script><script src="app.js?v=3.0.26" defer></script></body></html>
