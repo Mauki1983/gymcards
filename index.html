@@ -375,7 +375,7 @@ html[data-theme="pink"] .variantPanel{background:#f0f1f3}
 .variantPanel .recordSaveIcon .focusRecord{margin:0}
 @media(max-width:350px){.cardDetailSummary .thumb{width:72px;height:72px;flex-basis:72px}.variantPanel .variantActions.focusActions button{font-size:10px}}
 /* v3.0.29: approved navigation, variant controls and compact edit forms */
-.focusSwitch[aria-checked="true"] .focusTrack{background:var(--bg);box-shadow:inset 0 0 0 1px var(--lime)}
+.focusSwitch:not(:disabled)[aria-checked="false"] .focusTrack{box-shadow:inset 0 0 0 1px var(--lime)}
 .sectionSticky .categoryDirectCreate{margin-top:0;gap:6px;align-items:center}
 .sectionSticky .categoryDirectCreate .searchField{padding:0 10px}
 .sectionSticky .categoryDirectCreate .searchField input{min-width:0}
@@ -411,4 +411,20 @@ html[data-theme="pink"] .variantPanel{background:#f0f1f3}
 .compactFormActions{display:flex;align-items:center;justify-content:space-between}
 .compactFormActions .formSaveIcon{margin-left:auto}
 @media(max-width:350px){.variantPanel .variantControlPanel.focusActions{padding-inline:3px}.variantPanel .variantControlPanel.focusActions button{font-size:10px}.compactCardName{font-size:10px}}
-</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.29" defer></script><script src="anleitung.js?v=3.0.29" defer></script><script src="app.js?v=3.0.29" defer></script></body></html>
+
+/* v3.0.31: exercise detail outline, variant divider and inline category creation */
+.cardDetailSummary.panel{box-shadow:inset 0 0 0 1px #53623e}
+html[data-theme="pink"] .cardDetailSummary.panel{box-shadow:inset 0 0 0 1px #d6a9c0}
+.variantPanel .variantPending{min-height:14px;line-height:14px;font-size:11px;margin:2px 0 0}
+.variantPanel .variantBottom{align-items:stretch}
+.variantPanel .variantValues{grid-template-rows:16px 38px 28px;align-self:center;padding:0}
+.variantPanel .variantControlPanel.focusActions{width:max(50%,150px);flex:0 0 max(50%,150px);background:transparent;border-radius:0;border-left:1px solid #343943;padding:0 0 0 5px}
+html[data-theme="pink"] .variantPanel .variantControlPanel.focusActions{border-left-color:#e2e4e8}
+.variantPanel .variantControlPanel.focusActions button{white-space:nowrap}
+@media(max-width:350px){.variantPanel .variantValues{grid-template-rows:16px 38px 42px}}
+.sectionSticky .categoryDirectCreate .searchField{padding:0 5px 0 10px}
+.sectionSticky .categoryDirectCreate .categoryAddInside{width:28px;height:28px;flex:0 0 28px}
+.sectionSticky .categoryDirectCreate .categoryAddInside .glyph{width:18px;height:18px}
+.sectionSticky .categoryDirectCreate .categoryAddInside:disabled{opacity:1;background:var(--card);color:var(--muted)}
+html[data-theme="pink"] .sectionSticky .categoryDirectCreate .categoryAddInside:disabled{background:#e2e4e8;color:#8a909b}
+</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.31" defer></script><script src="anleitung.js?v=3.0.31" defer></script><script src="app.js?v=3.0.31" defer></script></body></html>
