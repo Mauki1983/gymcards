@@ -598,4 +598,29 @@ html[data-theme=pink] .load{--high:#dc8538;--low:#929aa7}
 .backupPrompt h2{margin:0 0 8px;font-size:18px}
 .backupPrompt p{margin:0 0 16px;line-height:1.45;color:var(--muted)}
 .backupPrompt .btn{flex:1 0 auto;padding:10px 12px;font-size:14px;border-radius:999px}
-</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.44-test" defer></script><script src="anleitung.js?v=3.0.44-test" defer></script><script src="app.js?v=3.0.44-test" defer></script></body></html>
+
+.statsPanel{padding:12px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent-ink) 32%,transparent)}
+.statsPanel .statsHead{gap:6px;margin:0}
+.statsPanel .statsFold{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0;border:0;text-align:left;background:transparent;color:inherit;font:inherit;min-height:36px}
+.statsFold>span{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.statsPanel .statsFold strong{font-size:clamp(14px,4.1vw,16px);line-height:1.22}
+.statsPanel .statsFold .small{display:block;margin-top:3px}
+.statsFold>svg{flex:none;color:var(--accent-ink)}
+.statsPanel .focusRound{background:var(--sub)}
+.statsPanel .focusRound.selected{background:var(--lime);color:var(--bg)}
+html[data-theme="pink"] .statsPanel .focusRound.selected{color:white}
+.statsPanel .statsModes{margin:11px 0 8px}
+.statsPanel .statsMetrics{margin:0 0 8px}
+.statsPanel.load .statsMetrics,.statsPanel.load .limits{margin-top:11px}
+.statsPanel .statsMetrics button,.statsPanel .statsModes button{height:34px;min-height:34px;padding-inline:2px;white-space:nowrap;font-size:clamp(11px,3.2vw,13px)}
+.statsPanel .statsFilterInner{padding:8px 0 0}
+.statsPeriod{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.statsPeriod .statsFoot{flex:1;margin:0}
+.forwardYear svg{transform:rotate(180deg)}
+.statsPanel .statsBars{height:140px}
+.statsPanel .statsTrack{height:96px}
+.statsPanel .byMonth .statsBar{min-width:30px}
+.statsPanel .byMonth .statsLabel,.statsPanel .statsLabel{font-size:11px}
+.statsPanel .loadLegend{padding:10px 0 1px;margin-top:9px}
+@media(max-width:365px){.statsPanel{padding:10px}.statsPanel .statsHead{gap:4px}.statsPanel.load .statsFold strong{font-size:13px}}
+</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.45-test" defer></script><script src="anleitung.js?v=3.0.45-test" defer></script><script src="app.js?v=3.0.45-test" defer></script></body></html>
