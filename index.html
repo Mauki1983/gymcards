@@ -532,10 +532,12 @@ html[data-theme=pink] .smartBars i{background:#dce0e5}
 @media(max-width:365px){.smartRow{font-size:14px}.smartHead h2{font-size:16px}}
 /* V3.0.37 */
 .smartOpen .thumb.small{display:grid;place-items:center;margin-top:0}
-.statsFilterInner .roleFilter{margin:0 0 10px}
+.roleHeading,.formlabel.roleHeading{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
 .load .loadRow{font-family:inherit}
 .loadDetail b{font-variant-numeric:tabular-nums}
-.roleFilter{display:flex;align-items:center;gap:8px;width:fit-content;background:transparent;border:none;padding:0;margin:10px 0 0;font-family:inherit;font-weight:400}
+.roleHeading .roleFilter{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;background:transparent;border:0;padding:0;margin:0 0 0 auto;font:inherit;color:inherit;min-height:26px}
+.roleFilter .focusTrack{width:32px;height:20px;padding:3px}
+.roleFilter .focusTrack i{width:14px;height:14px}
 .settingSwitch[data-action=muscleRoles][aria-checked=false] .focusTrack{background:#777d87}
 .roleLegend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:8px}
 .roleLegend span:not(:last-child)::before{content:'';display:inline-block;width:12px;height:8px;vertical-align:middle;border-radius:10px;background:var(--lime);margin-right:4px}
@@ -583,10 +585,11 @@ html[data-theme=pink] .load{--high:#dc8538;--low:#929aa7}
 .logDayHeader{position:relative;display:flex;align-items:center}
 .logDayHeader .logDayToggle{min-width:0;flex:1}
 .logDayHeader .logDayText{min-width:0;max-width:calc(100% - 78px);overflow-wrap:anywhere}
-.logDayHeader .logChevron{flex:0 0 16px;text-align:center}
+.logDayHeader .logChevron{flex:0 0 16px;display:grid;place-items:center;color:var(--accent-ink)}
 .logDayHeader .dayPlan{position:absolute;right:48px;top:50%;transform:translateY(-50%);margin:0;background:var(--sub);color:var(--accent-ink)}
 #logPlanError:not(:empty){margin-top:7px}
-[data-action=pickLogCard] .small{display:block;margin-top:3px}
+.sectionSticky.smartHead>.categoryDirectCreate{margin-top:9px}
+[data-action=pickLogCard]>.grow>.small{display:block;margin-top:3px}
 #app input.field,#app textarea.field,#app select.field{scroll-margin-block:8px}
 
 .settingSwitch[data-action=backupSwitch][aria-checked=false] .focusTrack{background:#777d87}
@@ -595,4 +598,4 @@ html[data-theme=pink] .load{--high:#dc8538;--low:#929aa7}
 .backupPrompt h2{margin:0 0 8px;font-size:18px}
 .backupPrompt p{margin:0 0 16px;line-height:1.45;color:var(--muted)}
 .backupPrompt .btn{flex:1 0 auto;padding:10px 12px;font-size:14px;border-radius:999px}
-</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.40-test" defer></script><script src="anleitung.js?v=3.0.40-test" defer></script><script src="app.js?v=3.0.40-test" defer></script></body></html>
+</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.44-test" defer></script><script src="anleitung.js?v=3.0.44-test" defer></script><script src="app.js?v=3.0.44-test" defer></script></body></html>
