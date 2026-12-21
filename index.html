@@ -690,7 +690,7 @@ html[data-theme=pink] .status .todayGain{color:white}
 .todayGain[aria-pressed=false] .todayDelta,.todayGain[aria-pressed=true] span:first-child{display:none}
 .todayGain .todayDelta{white-space:nowrap;font-size:11px;padding:0 6px}
 #app:has(.dock){padding-bottom:calc(105px + env(safe-area-inset-bottom))}
-#app>.dock{position:fixed;bottom:0;left:0;right:0;margin:auto;max-width:680px;z-index:65;padding:16px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 90%);pointer-events:none}
+#app>.dock{position:fixed;transform:translateZ(0);overflow-anchor:none;bottom:0;left:0;right:0;margin:auto;max-width:680px;z-index:65;padding:16px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 90%);pointer-events:none}
 .dock .tabs{pointer-events:auto;background:#292e36;padding:4px;gap:0;border-radius:50px;box-shadow:0 4px 16px #0003,inset 0 0 0 1px #ffffff18;border:0!important}
 html[data-theme=pink] .dock .tabs{background:white;box-shadow:0 4px 16px #0001,inset 0 0 0 1px #0001}
 html #app>.dock .tabs{box-shadow:0 4px 16px #0003,inset 0 0 0 1px color-mix(in srgb,var(--lime) 36%,transparent)}
@@ -807,7 +807,8 @@ html[data-theme=pink] .exercise48{background:linear-gradient(110deg,#f9deea,#f7e
 .desc48 .focusGain,.tools48{z-index:2}
 .tools48{position:absolute;top:6px;right:10px;display:flex;align-items:center;gap:2px}
 .tools48 .iconBtn{width:31px;height:34px;padding:3px;color:var(--accent-ink);position:relative}
-.tools48 .noted:after{content:'';position:absolute;right:2px;top:5px;width:5px;height:5px;background:currentColor;border-radius:50%}
+.iconBtn.noted{position:relative}
+.iconBtn.noted:after{content:'';position:absolute;right:2px;top:5px;width:5px;height:5px;background:currentColor;border-radius:50%}
 .tools48{pointer-events:none}.tools48 button{pointer-events:auto}
 .edit48{margin:6px 0 0;padding:12px;flex:none;max-height:65%;overflow-y:auto;overscroll-behavior-y:contain}
 .set48{display:flex;justify-content:flex-end}
@@ -815,15 +816,12 @@ html[data-theme=pink] .exercise48{background:linear-gradient(110deg,#f9deea,#f7e
 .edit48 .focusControls{margin-top:0}
 .edit48 .focusActions{align-self:start;margin-top:19px}
 .edit48 .focusActions button{min-height:36px}
-.controls48{position:relative;flex:none;margin:0;display:flex;align-items:center;justify-content:center;gap:clamp(24px,10vw,50px);padding:12px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 17%);z-index:54}
-.controls48 button{border:1px solid var(--hair);display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--card);color:var(--accent-ink)}
+.controls48{position:relative;flex:none;margin:0;display:flex;align-items:center;justify-content:space-between;padding:12px clamp(0px,calc(5vw - 15px),12px) calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 17%);z-index:54}
+.controls48 button{flex:none;border:1px solid var(--hair);display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--card);color:var(--accent-ink)}
 .controls48 svg{width:30px;height:30px}
-.controls48 .jump48{position:absolute;width:32px;height:32px;padding:0}
+.controls48 .jump48{position:relative;width:32px;height:32px;padding:0}
 .controls48 .jump48:after{content:"";position:absolute;inset:-6px}
 .controls48 .jump48 svg{width:20px;height:20px}
-.jump48[data-id="-1"]{left:clamp(0px,calc(5vw - 15px),12px)}
-.jump48[data-id="1"]{right:clamp(0px,calc(5vw - 15px),12px)}
-@media(max-width:356px){.controls48{gap:calc(50vw - 141px)}}
 #record48{width:64px;height:64px;background:#e9eaec;color:#227f5a;font-size:28px}
 html[data-theme=pink] #record48{background:#cfd2d9}
 #record48 i{height:21px;width:21px;border-radius:5px;background:#ff163d}
@@ -857,4 +855,4 @@ html[data-theme=pink] #record48{background:#cfd2d9}
 html[data-theme=pink] #app>.dock .tab:not(.active),html[data-theme=pink] #app>.dock .tab:not(.active) span{color:white}
 html[data-theme=pink] #app>.dock .tab.active{background:white;color:#202128}
 html[data-theme=pink] #app>.dock .tab.active span{color:#b5336b}
-</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.50-test" defer></script><script src="anleitung.js?v=3.0.50-test" defer></script><script src="app.js?v=3.0.50-test" defer></script></body></html>
+</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.51-test" defer></script><script src="anleitung.js?v=3.0.51-test" defer></script><script src="app.js?v=3.0.51-test" defer></script></body></html>
