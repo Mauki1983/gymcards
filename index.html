@@ -763,7 +763,15 @@ html[data-theme=pink] .mode48>div{background:white;box-shadow:inset 0 0 0 1px #c
 .mode48:not([data-mode="0"]) button[aria-pressed=false]{opacity:.64}
 .mode48:has(input:disabled){opacity:.5}
 #switch48{width:clamp(47px,calc(46vw - 111px),70px);height:22px;border:none;border-radius:20px;background:var(--lime);padding:3px;margin:0;appearance:none;-webkit-appearance:none;touch-action:pan-y;cursor:pointer}
-.mode48[data-mode="0"] #switch48{background:#777d87}
+#switch48{
+  --mode-dot:#418487;
+  background-image:
+    radial-gradient(circle at 11px center,var(--mode-dot) 1.4px,transparent 2.2px),
+    radial-gradient(circle at center,var(--mode-dot) 1.4px,transparent 2.2px),
+    radial-gradient(circle at calc(100% - 11px) center,var(--mode-dot) 1.4px,transparent 2.2px);
+}
+html[data-theme=pink] #switch48{--mode-dot:#9c315f}
+.mode48[data-mode="0"] #switch48{background-color:#777d87;--mode-dot:#d0d5db}
 .mode48[data-mode="0"] #switch48:enabled{box-shadow:inset 0 0 0 1px var(--lime)}
 #switch48::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;background:white;width:16px;height:16px;border-radius:50%}
 #switch48::-moz-range-thumb{background:white;width:16px;height:16px;border-radius:50%;border:0}
@@ -772,7 +780,7 @@ html[data-theme=pink] .mode48>div{background:white;box-shadow:inset 0 0 0 1px #c
 .bar48 i{height:3px;flex:1;background:var(--sub);border-radius:4px}
 html[data-theme="pink"] .bar48 i:not(.current):not(.finished){background:#7c828d}
 .bar48 i.current{background:var(--lime)}
-.bar48 i.finished{background:#4cb97b}
+.bar48 i.finished:not(.current){background:#4cb97b}
 #app:has(#rail48){height:100vh;height:100dvh;display:flex;flex-direction:column;padding-bottom:0}
 #app:has(#rail48)>.stickyHeader{flex:none}
 .focusList:has(#rail48){display:flex;flex-direction:column;flex:1;min-height:0}
@@ -840,4 +848,13 @@ html[data-theme=pink] #record48{background:#cfd2d9}
 #app>.dock .navTop .tabs .tab>span{width:22px;height:22px}
 #app>.dock .navTop .tabs .tab[data-id="log"]{grid-template-rows:22px 11px;line-height:11px;align-content:start;padding:6px 0 0;font-weight:400}
 #app>.dock .navTop .tabs .tab{font-weight:400}
-</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.49-test" defer></script><script src="anleitung.js?v=3.0.49-test" defer></script><script src="app.js?v=3.0.49-test" defer></script></body></html>
+#app>.dock .navTop .tabs .tab{touch-action:manipulation;pointer-events:auto}
+#app>.dock .navTop .tabs .tab>*{pointer-events:none}
+#app>.dock .tabs{background:var(--lime)}
+#app>.dock .tab:not(.active),#app>.dock .tab:not(.active) span{color:var(--bg)}
+#app>.dock .tab.active{background:#292e36;color:white}
+#app>.dock .tab.active span{color:var(--lime)}
+html[data-theme=pink] #app>.dock .tab:not(.active),html[data-theme=pink] #app>.dock .tab:not(.active) span{color:white}
+html[data-theme=pink] #app>.dock .tab.active{background:white;color:#202128}
+html[data-theme=pink] #app>.dock .tab.active span{color:#b5336b}
+</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.50-test" defer></script><script src="anleitung.js?v=3.0.50-test" defer></script><script src="app.js?v=3.0.50-test" defer></script></body></html>
