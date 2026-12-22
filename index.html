@@ -505,21 +505,32 @@ html[data-theme="pink"] .focusRound:not(.selected),html[data-theme="pink"] .focu
 html[data-theme=pink] .smartOpen .thumb.small{color:white}
 .smartOpen strong{color:var(--accent-ink)}
 .smartOpen .small{display:block;margin-top:2px}
-.smartHead h2{margin:0;font-size:18px;overflow-wrap:anywhere}
+:root{--smart-heading-size:18px}
+.smartHead h2{margin:0;font-size:var(--smart-heading-size);overflow-wrap:anywhere}
 .smartHead .back{margin:0}
 .smartPanel.panel{padding:1px 14px;margin:12px 0}
 .smartRow{display:flex;width:100%;min-height:54px;gap:8px;align-items:center;justify-content:space-between;font:inherit;font-size:15px;text-align:left;color:inherit;padding:9px 0;border:0;background:none}
 .smartRow+.smartRow,.smartLegend+.smartRow{border-top:1px solid color-mix(in srgb,var(--muted) 24%,transparent)}
-.smartEnd,.smartSteps,.smartPriorities,.smartPeriods,.chev{display:flex;align-items:center;gap:6px}
+.smartEnd,.smartSteps,.smartPriorities,.chev{display:flex;align-items:center;gap:6px}
 .smartEnd{font-size:13px;color:var(--muted)}
 .chev svg{width:17px;height:17px;color:var(--accent-ink);transform:rotate(180deg)}
-.smartSteps button,.smartPeriods button,.smartPriorities button{display:grid;place-items:center;flex:none;width:32px;height:32px;background:var(--sub);color:inherit;border:0;border-radius:99px;font-size:14px;padding:0}
+.smartSteps button,.smartPriorities button{display:grid;place-items:center;flex:none;width:32px;height:32px;background:var(--sub);color:inherit;border:0;border-radius:99px;font-size:14px;padding:0}
 .smartSteps button{color:var(--accent-ink);font-size:20px}
 .smartSteps button:disabled{opacity:.3}
 .smartSteps b{min-width:24px;text-align:center}
-.smartTime{flex-wrap:wrap;padding:13px 0;gap:12px}
-.smartPeriods{width:100%}
-.smartPeriods button{flex:1}
+.smartPriorityLink{position:relative;justify-content:flex-start;gap:0;padding-right:24px}
+.smartPriorityLink>button:first-child{border:0;background:none;color:inherit;padding:0;text-align:left;overflow-wrap:anywhere}
+.smartPriorityLink>button:first-child::after{content:"";position:absolute;inset:0}
+.smartPriorityLink .chev{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+.smartTime>span{display:flex;align-items:center;min-width:0}
+.smartTime .settingInfo,.smartPriorityLink .settingInfo{flex:none}
+.smartTime{gap:5px}
+.smartPeriods{display:flex;gap:4px;flex:none}
+.smartPeriods button{position:relative;width:32px;height:32px;border:0;padding:0;border-radius:50%;background:var(--sub);color:inherit;font-size:14px}
+.smartPeriods button::after{content:"";position:absolute;inset:-6px -2px}
+.periodShort{display:none}
+@media(max-width:394px){.periodShort{display:inline}.periodLong{display:none}}
+@media(max-width:350px){.smartTime{font-size:13px}.smartPeriods{gap:3px}.smartPeriods button{width:30px;height:30px}}
 .smartPanel button[aria-pressed=true]:not(.smartChoice),.smartChoice[aria-pressed=true] .smartCheck{background:var(--lime);color:var(--bg);font-weight:600;border-color:var(--lime)}
 html[data-theme=pink] .smartPanel button[aria-pressed=true]:not(.smartChoice),html[data-theme=pink] .smartChoice[aria-pressed=true] .smartCheck{color:white}
 .smartSearch .panel{max-height:30vh;overflow:auto}
@@ -539,7 +550,7 @@ html[data-theme=pink] .smartBars i{background:#dce0e5}
 .smartHead .smartSearch.compactAllActions{margin-top:9px}
 .smartHead .filterContent>.panel{max-height:34vh;overflow:auto}
 .smartEnd{white-space:nowrap;flex-shrink:0}
-@media(max-width:365px){.smartRow{font-size:14px}.smartHead h2{font-size:16px}}
+@media(max-width:365px){.smartRow{font-size:14px}:root{--smart-heading-size:16px}}
 /* V3.0.37 */
 .smartOpen .thumb.small{display:grid;place-items:center;margin-top:0}
 .roleHeading,.formlabel.roleHeading{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
@@ -562,6 +573,7 @@ html[data-theme=pink] #app .tag.roleMain{color:white}
 .sectionSticky.pageBack:has(>.studioEditor){flex-wrap:wrap;row-gap:9px;padding-bottom:11px}
 .pageBack>.studioEditor{flex:0 0 100%;min-width:0}
 .sectionSticky.pageBack>h1{font-size:19px;font-weight:700;line-height:28px;letter-spacing:-.4px;margin:0;min-width:0;overflow-wrap:anywhere}
+.sectionSticky.pageBack.exerciseHeading>h1{font-size:var(--smart-heading-size);letter-spacing:normal}
 .guidePage>.sectionSticky{top:calc(var(--main-header-height,170px) + 38px)}
 .pageBack .back.roundBack{position:relative;margin:0;width:28px;height:28px;min-width:28px;flex:0 0 28px}
 .pageBack .back.roundBack .glyph{width:16px;height:16px}
@@ -656,7 +668,7 @@ html[data-theme="pink"] .statsPanel .focusRound.selected{color:white}
 .settingHelp h2{font-size:18px;margin:0}
 .settingHelp p{font-size:15px;line-height:1.45;margin:12px 0 18px}
 .settingHelp .btn{width:100%}
-@media(max-width:390px){.settingsPanel .settingSwitch{grid-template-columns:30px 36px 29px;gap:5px}}
+@media(max-width:390px){.settingsPanel .settingSwitch{grid-template-columns:minmax(44px,max-content) 36px minmax(29px,max-content);gap:7px}}
 .settingSwitch[data-action=separateSets][aria-checked=false] .focusTrack{background:#777d87}
 .variantPanel .variantValues.multiRead{display:flex;flex-direction:column;align-self:start;gap:10px;flex:1;min-width:0;padding:2px 0}
 .multiRead .small{font-size:11px}
@@ -795,7 +807,7 @@ html[data-theme="pink"] .bar48 i:not(.current):not(.finished){background:#7c828d
 #app:has(#rail48)>.stickyHeader{flex:none}
 .focusList:has(#rail48){display:flex;flex-direction:column;flex:1;min-height:0}
 .focusList:has(#rail48)>.sectionSticky{position:relative;top:auto;flex:none}
-.focusList:has(#rail48)>.sectionSticky>.panel{max-height:30dvh;overflow-y:auto}
+.focusList:has(>.sectionSticky>.panel) > #rail48{min-height:240px}
 #rail48{display:flex;flex:1;min-height:0;position:relative;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;align-items:stretch;margin:0 -15px;touch-action:pan-x pan-y}
 #rail48::-webkit-scrollbar{display:none}
 .page48{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;padding:0 15px;display:flex;flex-direction:column;min-height:0}
@@ -879,13 +891,11 @@ html[data-theme=pink] #app>.dock .tab.active span{color:#b5336b}
 .deckSetRows48.rowFields{grid-auto-rows:var(--action-height);max-height:calc(3 * var(--action-height) + 14px);overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .deckSetRows48::-webkit-scrollbar{display:none}
 .deckSetRows48 .field{height:var(--action-height);margin:0}
-#stackPicker{color:inherit;background:var(--card);border:1px solid var(--hair);border-radius:22px;padding:0;width:min(360px,calc(100vw - 42px));max-height:80dvh;box-shadow:0 12px 50px #0005;overflow:hidden}
+#stackPicker{--stack-font:14px;color:inherit;background:var(--card);border:1px solid var(--hair);border-radius:22px;padding:0;width:min(360px,calc(100vw - 42px));max-height:80dvh;box-shadow:0 12px 50px #0005;overflow:hidden}
 #stackPicker::backdrop{background:rgba(4,8,12,.56);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #stackPicker button{background:none;color:inherit;border:0;text-align:left}
-#stackPicker .dismissStack{position:absolute;top:2px;right:6px;z-index:2;width:44px;height:44px;display:grid;place-items:center;color:var(--muted)}
-#stackPicker .dismissStack svg{background:var(--sub);padding:6px;width:27px;height:27px;border-radius:50%}
-#stackPicker .stackItems{position:relative;overflow-y:auto;overscroll-behavior:contain;max-height:min(476px,calc(80dvh - 4px));padding:0 8px 8px}
-#stackPicker .stackItem{width:100%;height:40px;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:0 12px;font-size:16px;border-radius:11px;position:relative}
+#stackPicker .stackItems{outline:none;position:relative;overflow-y:auto;overscroll-behavior:contain;max-height:min(476px,calc(80dvh - 4px));padding:0 8px 8px}
+#stackPicker .stackItem{width:100%;height:34px;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:0 12px;font-size:var(--stack-font);border-radius:11px;position:relative}
 #stackPicker .stackItem span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stackPicker .stackItem:not(:first-child)::before{position:absolute;content:'';inset:0 12px auto;height:1px;background:var(--hair)}
 #stackPicker .stackItem[aria-current=true]{color:var(--accent-ink);background:color-mix(in srgb,var(--accent-ink) 13%,var(--card));font-weight:600}
@@ -901,8 +911,8 @@ body:has(#stackPicker[open]){overflow:hidden}
 #workoutProgress .btn{position:sticky;bottom:0;box-shadow:0 12px var(--bg)}
 body:has(#workoutProgress[open]){overflow:hidden}
 
-#stackPicker .stackItems h2{position:sticky;top:0;z-index:1;display:flex;align-items:center;margin:0;padding:0 48px 0 12px;min-height:46px;font-size:13px;font-weight:600;color:var(--muted);background:var(--card)}
-#stackPicker .stackItem+h2{margin-top:4px;border-top:1px solid color-mix(in srgb,var(--muted) 55%,transparent)}
+#stackPicker .stackItems h2{position:sticky;top:0;z-index:1;display:flex;align-items:center;margin:0;padding:0 12px;min-height:38px;font-size:var(--stack-font);font-weight:700;color:var(--accent-ink);background:var(--card)}
+#stackPicker .stackItem+h2{margin-top:5px;border-top:1px solid var(--accent-ink)}
 #stackPicker .stackItems h2+button::before{display:none}
 .dayTick{color:#64d99e}
 .dayEmpty{margin:auto;padding:16px;text-align:center}
@@ -913,4 +923,39 @@ body:has(#workoutProgress[open]){overflow:hidden}
 .focusContextRow.withProgress>.status{text-align:right;overflow-wrap:anywhere}
 .focusContextRow .focusProgress::after{content:"";position:absolute;inset:-5px}
 .focusContextRow .focusProgress .glyph{width:20px;height:20px}
-</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.53-test" defer></script><script src="anleitung.js?v=3.0.53-test" defer></script><script src="app.js?v=3.0.53-test" defer></script></body></html>
+
+html{scrollbar-width:none}
+html::-webkit-scrollbar{display:none}
+header.focusHeader{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0;height:44px;margin:0 0 9px}
+header.focusHeader .gcLogo,html header.focusHeader .menuBtn{display:grid;place-items:center;color:var(--accent-ink);width:44px;height:44px;border:0;background:transparent;padding:0;margin:0}
+.gcLogo{justify-self:start;grid-template-columns:44px}
+.gcLogo svg{width:46px;display:block}
+html header.focusHeader .menuBtn{justify-self:end}
+header.focusHeader .menuBtn .glyph{width:26px;height:26px;stroke-width:1.65}
+.gcModes{display:grid;grid-template-columns:repeat(3,1fr);position:relative;isolation:isolate;width:clamp(144px,44vw,180px);height:40px;align-items:center;background:var(--lime);border-radius:24px;padding:0 3px;touch-action:pan-y;user-select:none;-webkit-user-select:none;--ink:#15191f;--active:#292e36}
+.gcModes:before{content:'';position:absolute;top:3px;left:calc((100% - 6px)/6 - 14px + (100% - 6px)/3 * var(--slot));width:34px;height:34px;border-radius:50%;background:var(--active);transition:left .15s ease;z-index:-1}
+.gcModes button{background:none;color:var(--ink);height:44px;align-self:center;transform:translateY(-2px);border:0;padding:0;display:grid;place-items:center;position:relative;border-radius:20px;cursor:pointer}
+.gcModes button[aria-pressed=true]{color:var(--lime);opacity:1}
+.gcModes button[aria-pressed=false]:disabled{opacity:.34;cursor:default}
+.gcModes svg{width:21px;height:21px;pointer-events:none}
+html[data-theme=pink] .gcModes{background:var(--lime);--ink:white;--active:var(--card)}
+html[data-theme=pink] .gcModes button[aria-pressed=true]{color:var(--accent-ink)}
+header.focusHeader .focusHeaderActions{justify-self:end;gap:3px}
+header.focusHeader .focusHeaderActions .focusRound{width:clamp(29px,9vw,36px);height:clamp(29px,9vw,36px)}
+@media(max-width:319px){.gcModes{width:132px}header.focusHeader .focusHeaderActions{gap:0}}
+@media(prefers-reduced-motion:reduce){.gcModes:before{transition:none}}
+html{--bar-tint:146,217,219;--bar-opacity:.9}
+html[data-theme=pink]{--bar-tint:230,99,154}
+html #app>.dock{background:none}
+html #app .gcModes,html #app>.dock .tabs{background:rgba(var(--bar-tint),var(--bar-opacity))}
+@supports (backdrop-filter:blur(4px)) or (-webkit-backdrop-filter:blur(4px)){
+ html{--bar-opacity:.75}
+ html #app .gcModes,html #app>.dock .tabs{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){
+ html{--bar-opacity:1}
+ html #app .gcModes,html #app>.dock .tabs{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+html .gcModes{--ink:var(--bg);box-shadow:0 4px 16px #0003,inset 0 0 0 1px color-mix(in srgb,var(--lime) 36%,transparent)}
+html[data-theme=pink] .gcModes{--ink:white;box-shadow:0 4px 16px #0001,inset 0 0 0 1px color-mix(in srgb,var(--lime) 36%,transparent)}
+</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.54" defer></script><script src="anleitung.js?v=3.0.54" defer></script><script src="app.js?v=3.0.54" defer></script></body></html>
