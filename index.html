@@ -958,4 +958,55 @@ html #app .gcModes,html #app>.dock .tabs{background:rgba(var(--bar-tint),var(--b
 }
 html .gcModes{--ink:var(--bg);box-shadow:0 4px 16px #0003,inset 0 0 0 1px color-mix(in srgb,var(--lime) 36%,transparent)}
 html[data-theme=pink] .gcModes{--ink:white;box-shadow:0 4px 16px #0001,inset 0 0 0 1px color-mix(in srgb,var(--lime) 36%,transparent)}
-</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.54" defer></script><script src="anleitung.js?v=3.0.54" defer></script><script src="app.js?v=3.0.54" defer></script></body></html>
+
+.focusContextRow.compactFocus{gap:6px;min-height:34px;margin-bottom:3px}
+.compactFocus .focusContextName{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere;line-height:1.22;font-size:15px;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;font-weight:700}
+.focusUtilities{display:flex;align-items:center;flex:none;white-space:nowrap;color:var(--accent-ink)}
+.focusUtilities button{position:relative;display:flex;align-items:center;justify-content:center;height:36px;width:33px;padding:0;background:none;color:inherit;border:0}
+.focusUtilities .glyph{width:18px;height:18px}
+.focusUtilities .focusFilterCount{top:0;right:-1px}
+.focusUtilities .statusButton{width:auto;font-size:12px;gap:6px;margin-left:6px;padding-left:13px}
+.focusUtilities .statusButton::before{content:'';position:absolute;left:0;width:1px;height:16px;background:var(--muted);opacity:.4}
+.focusUtilities .statusButton .glyph{width:17px;height:17px}
+.focusUtilities .filtered::after{content:'';position:absolute;top:3px;right:2px;width:5px;height:5px;border-radius:50%;background:currentColor}
+.settingHelp.planName p{font-size:17px;font-weight:600;overflow-wrap:anywhere;margin-top:0}
+@media(max-width:355px){.compactFocus .focusContextName{font-size:14px}.focusUtilities button{width:29px}.focusUtilities .statusButton{padding-left:8px;margin-left:3px;font-size:11px;gap:4px}}
+.swapDialog{width:min(360px,calc(100vw - 32px));padding:0;border:1px solid var(--hair);border-radius:22px;background:var(--card);color:inherit;box-shadow:0 12px 50px #0005}
+.swapDialog::backdrop{background:#05080cb8}
+.swapDialog form{display:flex;flex-direction:column;padding:14px 16px 18px;max-height:85vh;max-height:85dvh;overflow-wrap:anywhere}
+.swapDialog h2{margin:0;font-size:19px}
+.swapDialog .iconBtn{font-size:24px;color:var(--muted);padding:3px 6px}
+.swapFrom{font-size:14px;margin-top:6px}
+.swapMuscles{color:var(--accent-ink);font-size:13px;margin:6px 0 12px}
+.swapOptions{min-height:54px;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--hair);padding-top:6px}
+.swapOption{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;border:1px solid transparent;border-radius:12px;padding:10px;font-size:14px}
+.swapOption small{display:block;color:var(--muted);margin-top:4px;font-size:12px}
+.swapOption input{flex:none;width:18px;height:18px;accent-color:var(--accent-ink)}
+.swapOption:has(input:checked){border-color:var(--accent-ink);background:color-mix(in srgb,var(--accent-ink) 12%,transparent)}
+.swapDialog p{color:var(--muted);text-align:center;font-size:12px;margin:14px 0}
+body:has(.swapDialog[open]){overflow:hidden}
+html{--area:#192025;--edge:#92d9db66;--training-heading:#92d9db}
+html[data-theme=pink]{--area:#eae7eb;--edge:#b5336b66;--training-heading:#a33364}
+.trainingSurface,.page48>.list48,#rail48>.dayEmpty{
+ background:var(--area);border-radius:24px;
+ margin:0 -9px;padding:10px 9px;
+ box-shadow:inset 0 0 0 1px var(--edge);
+}
+.trainingSurface{display:flow-root}
+.trainingSurface>.dayHeading,.page48 .variantTitle48,.trainingSurface>.empty,#rail48>.dayEmpty{color:var(--training-heading)}
+.trainingSurface>.dayHeading{margin:15px 6px 9px}
+.trainingSurface>.dayHeading:first-child{margin-top:3px}
+.trainingSurface>.panel:first-child{margin-top:0}
+.trainingSurface>.panel:last-child,.page48 .choice48:last-child{margin-bottom:0}
+.page48 .variantTitle48{margin:11px 6px 8px;font-size:14px}
+.page48>.list48{flex:0 1 auto;margin-bottom:auto}
+#rail48>.dayEmpty{margin:0 6px;flex:1;align-self:start;padding:22px 10px}
+.focusExerciseTitle{position:relative}
+.focusExerciseTitle .focusExerciseName{flex:0 1 auto;padding:0;border:none;background:none;text-align:left;color:inherit;font:inherit}
+.focusExerciseName::after{content:'';position:absolute;inset:0}
+.focusExerciseTitle .focusSwap{position:relative;display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;margin:-3px 0 -3px -4px;border:0;background:none;color:var(--accent-ink)}
+.focusSwap svg{width:17px;height:17px}
+.focusSwap:disabled{opacity:.35}
+.focusExerciseTitle .focusVariantCount{margin-left:auto}
+#app .btn.addExercise{font-weight:400}
+</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.55" defer></script><script src="anleitung.js?v=3.0.55" defer></script><script src="app.js?v=3.0.55" defer></script></body></html>
