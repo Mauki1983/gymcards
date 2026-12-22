@@ -683,7 +683,7 @@ function recap48(ongoing=false){
  const labels=[uiText(numbers[0]===1?'Übung':'Übungen',numbers[0]===1?'exercise':'exercises'),uiText(numbers[1]===1?'Steigerung':'Steigerungen',numbers[1]===1?'increase':'increases'),uiText(numbers[2]===1?'Satz':'Sätze',numbers[2]===1?'set':'sets')];
  const entriesUI=(items,title)=>'<div class="panel"><strong>'+title+'</strong>'+ (items.length?items.map(({c,d,h,parts})=>`<div class="recRow48"><b>${esc(c.name)}</b><div class="small muted">${esc(d.name)} · ${esc(studioLabel(d.studio))}</div><div class="status">${parts?parts.map(s=>'↗ '+esc(s)).join('<br>'):historical(h)?loggedPairs(h,priorFor(d,h)):formattedPair(h,unitOf(h))+historySets(h)}</div></div>`).join(''):'<p class="small muted">'+(items===entries?uiText('Heute noch keine Übungen aufgezeichnet.','No exercises recorded today.'):uiText('Heute keine Steigerungen aufgezeichnet.','No increases today.'))+'</p>')+'</div>';
  const open=ongoing?progressMetrics:deck48.metrics;
- return `<div class="recap48">${ongoing?'<h2 id="progressTitle">'+uiText('Aktueller Trainingsstand','Workout so far')+'</h2>':'<div class="ok48">✓</div><h2>'+uiText('Training abgeschlossen','Workout complete')+'</h2>'}<div class="small muted">${new Date().toLocaleDateString(language==='de'?'de-AT':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
+ return `<div class="recap48">${ongoing?'<h2 id="progressTitle" tabindex="-1" autofocus>'+uiText('Aktueller Trainingsstand','Workout so far')+'</h2>':'<div class="ok48">✓</div><h2>'+uiText('Training abgeschlossen','Workout complete')+'</h2>'}<div class="small muted">${new Date().toLocaleDateString(language==='de'?'de-AT':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
  <div class="panel nums48">${numbers.map((n,i)=>`<button data-action="metric48" data-id="${i}" aria-expanded="${open[i]}"><b>${n}</b>${labels[i]}${expandChevron(open[i])}</button>`).join('')}</div>
  ${open[0]?entriesUI(entries,uiText('Trainingseinträge','Workout entries')):''}
  ${open[1]?entriesUI(changes,uiText('Steigerungen','Increases')):''}
@@ -796,6 +796,7 @@ function mountDeck48(){
 function afterRecorded48(d){
  noteRecording();
  if(!focus.active||state.screen!=='focus')return;
+ if(!deck48.cards)focus.expanded.delete(d.card);
  deck48.justRecorded=true;
  if(deck48.peek){deck48.current=deck48.peek.resume;deck48.chosen=null;deck48.peek=null;return}
  if(deck48.cards){
@@ -1058,8 +1059,46 @@ function updatePhotoOverlay(){const overlay=$('photoOverlay');if(!overlay)return
  if(!overlay.hidden&&shown&&shown.src===state.zoomPhoto)return;
  overlay.hidden=false;overlay.innerHTML=`${uiText("<div class=\"photoLightbox\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gerätefoto in Großansicht\"><button type=\"button\" class=\"photoClose\" data-action=\"closeZoom\" aria-label=\"Bild schließen\">×</button><img decoding=\"sync\" src=\"","<div class=\"photoLightbox\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Full-size machine photo\"><button type=\"button\" class=\"photoClose\" data-action=\"closeZoom\" aria-label=\"Close image\">×</button><img decoding=\"sync\" src=\"")}${attr(state.zoomPhoto)}" alt="${uiText('Gerätefoto vollständig vergrößert','Full-size machine photo')}"></div>`;document.body.classList.add('photoOpen');overlay.querySelector('.photoClose').focus({preventScroll:true})}
 $('photoOverlay').addEventListener('click',e=>{if(e.target.closest('[data-action="closeZoom"]')||e.target.classList.contains('photoLightbox')){state.zoomPhoto=null;updatePhotoOverlay()}});
-const unitSwitch=(label,left,right,on,action,disabled=false)=>`<div class="settingRow"><span>${label}${disabled?'<small class="muted">Demnächst verfügbar</small>':''}</span><button type="button" class="settingSwitch" data-action="${action}" role="switch" aria-label="${label}: ${on?right:left}" aria-checked="${on}" ${disabled?'disabled':''}><span class="${!on?'selected':''}">${left}</span><span class="focusTrack ${on?'on':''}"><i></i></span><span class="${on?'selected':''}">${right}</span></button></div>`;
-const settingsUI=()=>`${uiText("<div class=\"panel settingsPanel\">","<div class=\"panel settingsPanel\">")}${unitSwitch(uiText("Farbschema","Color scheme"),uiText("Dunkel","Dark"),uiText("Hell","Light"),theme==='pink','themeSwitch')}${unitSwitch(uiText('Sprache','Language'),'DE','EN',language==='en','language')}${unitSwitch(uiText("Gewichtseinheit","Weight unit"),'kg','lb',defaultUnit()==='lb','defaultUnit')}<div class="settingRow"><span>${uiText('Standardsatzanzahl','Default sets')}</span><select class="field defaultSetsSelect" id="defaultSets" aria-label="${uiText('Standardsatzanzahl','Default sets')}">${Array.from({length:10},(_,i)=>i+1).map(n=>`<option value="${n}" ${n===defaultSets()?'selected':''}>${n}</option>`).join('')}</select></div>${unitSwitch("Smart Training",uiText("Aus","Off"),uiText("Ein","On"),smart().on,"smartSwitch")}${unitSwitch(uiText("Nebenmuskeln","Secondary muscles"),uiText("Aus","Off"),uiText("Ein","On"),!!db.muscleRoles,"muscleRoles")}${unitSwitch(uiText("Backup-Erinnerung","Backup reminder"),uiText("Aus","Off"),uiText("Ein","On"),reminder().enabled!==false,"backupSwitch")}</div><div class="panel settingsPanel"><button class="advMenu" data-action="advOpen" aria-expanded="${!!state.advanced}">${uiText('Erweiterte Einstellungen','Advanced settings')}${expandChevron(state.advanced)}</button>${state.advanced?unitSwitch(uiText("Einzelne Sätze erfassen","Record individual sets"),uiText("Aus","Off"),uiText("Ein","On"),!!db.separateSets,"separateSets"):''}</div>`;
+function settingHelp(key){
+ switch(key){
+  case 'separateSets':return [uiText('Einzelne Sätze erfassen','Record individual sets'),uiText('Ab zwei Sätzen kannst du Gewicht und Wiederholungen für jeden Satz getrennt eintragen. Ist die Option aus, gelten dieselben Werte für alle Sätze.','For two or more sets, you can enter weight and reps for each set separately. When this is off, the same values apply to all sets.')];
+  case 'smartSwitch':return ['Smart Training',uiText('Unter „Trainingspläne“ schlägt dir GymCards Übungen für heute vor. Dabei zählen deine letzten Trainingseinheiten, die Belastung der Muskelgruppen und deine Prioritäten.','Under “Workout plans”, GymCards suggests exercises for today based on your recent workouts, muscle group volume and priorities.')];
+  case 'muscleRoles':return [uiText('Nebenmuskeln','Secondary muscles'),uiText('Tippe beim Bearbeiten einer Übung zweimal auf eine Muskelgruppe, um sie als Nebenmuskel zu markieren. Jeder Satz zählt für den Hauptmuskel voll und für den Nebenmuskel zur Hälfte.','When editing an exercise, tap a muscle group twice to mark it as secondary. Each set counts in full for a primary muscle and as half a set for a secondary muscle.')];
+ }
+}
+function settingHelpButton(key){
+ const info=settingHelp(key);
+ if(!info)return '';
+ return `<button type="button" class="settingInfo" data-action="settingInfo" data-name="${key}" aria-label="${attr(uiText('Information zu ','About ')+info[0])}" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="6.4" r="1" fill="currentColor" stroke="none"/><path d="M10 9v5" stroke-linecap="round"/></svg></button>`;
+}
+function showSettingInfo(key){
+ const info=settingHelp(key);
+ if(!info)return;
+ const dialog=document.createElement('dialog');
+ dialog.className='settingHelp';
+ dialog.setAttribute('aria-labelledby','settingHelpTitle');
+ dialog.setAttribute('aria-describedby','settingHelpText');
+ dialog.innerHTML=`<h2 id="settingHelpTitle">${esc(info[0])}</h2><p id="settingHelpText">${esc(info[1])}</p><form method="dialog"><button class="btn" autofocus>OK</button></form>`;
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.addEventListener('click',e=>{
+  if(e.target!==dialog)return;
+  const r=dialog.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+ });
+ document.body.append(dialog);
+ dialog.showModal();
+}
+const unitSwitch=(label,left,right,on,action,disabled=false)=>`<div class="settingRow${action==='separateSets'?' setsFollow':''}"><span class="settingLabel">${label}${settingHelpButton(action)}${disabled?'<small class="muted">Demnächst verfügbar</small>':''}</span><button type="button" class="settingSwitch" data-action="${action}" role="switch" aria-label="${label}: ${on?right:left}" aria-checked="${on}" ${disabled?'disabled':''}><span class="${!on?'selected':''}">${left}</span><span class="focusTrack ${on?'on':''}"><i></i></span><span class="${on?'selected':''}">${right}</span></button></div>`;
+const settingsUI=()=>`<div class="panel settingsPanel">
+${unitSwitch(uiText("Farbschema","Color scheme"),uiText("Dunkel","Dark"),uiText("Hell","Light"),theme==='pink','themeSwitch')}
+${unitSwitch(uiText('Sprache','Language'),'DE','EN',language==='en','language')}
+${unitSwitch(uiText("Backup-Erinnerung","Backup reminder"),uiText("Aus","Off"),uiText("Ein","On"),reminder().enabled!==false,"backupSwitch")}
+${unitSwitch(uiText("Gewichtseinheit","Weight unit"),'kg','lb',defaultUnit()==='lb','defaultUnit')}
+<div class="settingRow"><span>${uiText('Standardsatzanzahl','Default sets')}</span><select class="field defaultSetsSelect" id="defaultSets" aria-label="${uiText('Standardsatzanzahl','Default sets')}">${Array.from({length:10},(_,i)=>i+1).map(n=>`<option value="${n}" ${n===defaultSets()?'selected':''}>${n}</option>`).join('')}</select></div>
+${unitSwitch(uiText("Einzelne Sätze erfassen","Record individual sets"),uiText("Aus","Off"),uiText("Ein","On"),!!db.separateSets,"separateSets")}
+${unitSwitch("Smart Training",uiText("Aus","Off"),uiText("Ein","On"),smart().on,"smartSwitch")}
+${unitSwitch(uiText("Nebenmuskeln","Secondary muscles"),uiText("Aus","Off"),uiText("Ein","On"),!!db.muscleRoles,"muscleRoles")}
+</div>`;
 let settingsReturn='home';
 
 // Quick selection is independent of training storage and never records a workout.
@@ -1336,7 +1375,7 @@ case 'focusTag':deck48.peek=null;if(el.dataset.key==='studios')toggleGym(name);e
 case 'focusApplyFilters':focus.open=false;render();break;
 case 'focusReset':deck48.peek=null;state.primaryOnly=false;focus.tags=[];focus.studios=[];render();break;
 case 'focusHistory':case 'focusNotes':focus.y=window.scrollY;state.cardId=device(id).card;action(a==='focusHistory'?'history':'notes',el);break;
-case 'advOpen':state.advanced=!state.advanced;render();break;
+case 'settingInfo':showSettingInfo(name);break;
 case 'separateSets':db.separateSets=!db.separateSets;focusBuffers.clear();focus.drafts.clear();rowEdit=null;state.openLog=null;if(!save())db.separateSets=!db.separateSets;render();break;
 case 'focusGain':toggleFocusGain(el);return;
 case 'displayGain':el.setAttribute('aria-pressed',String(el.getAttribute('aria-pressed')!=='true'));fitSetNumbers();break;
@@ -1626,19 +1665,19 @@ document.addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')categor
 
 const picker=document.createElement('dialog');
 picker.id='stackPicker';
-picker.setAttribute('aria-labelledby','stackTitle');
 document.body.append(picker);
 function openStack(){
  closeValuePicker();
  const completed=completedTodayIds();
- const section=(title,ids)=>ids.length?'<h3>'+title+'</h3>'+ids.map(id=>{
+ picker.setAttribute('aria-label',uiText('Übungsliste','Exercise list'));
+ const section=(title,ids)=>ids.length?'<h2>'+title+'</h2>'+ids.map(id=>{
  const done=completed.has(id),name=card(id).name;
  return `<button class="stackItem" data-card="${id}" aria-current="${id===deck48.current}" aria-label="${attr(name+(done?uiText(', erledigt',', completed'):''))}"><span>${esc(name)}</span>${done?'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 4 4 10-10"/></svg>':''}</button>`
  }).join(''):'';
- picker.innerHTML=`<div class="stackTitle"><h2 id="stackTitle">${uiText('Übungen','Exercises')}</h2><button class="dismissStack" aria-label="${uiText('Schließen','Close')}" autofocus><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m3 3 10 10M13 3 3 13"/></svg></button></div><div class="stackItems">${section(uiText('Aktueller Stapel','Current stack'),deck48.order.filter(id=>!completed.has(id)))}${section(uiText('Heute erledigt','Completed today'),deck48.order.filter(id=>completed.has(id)))}</div>`;
+ picker.innerHTML=`<button class="dismissStack" aria-label="${uiText('Schließen','Close')}" autofocus><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m3 3 10 10M13 3 3 13"/></svg></button><div class="stackItems">${section(uiText('Aktueller Stapel','Current stack'),deck48.order.filter(id=>!completed.has(id)))}${section(uiText('Heute erledigt','Completed today'),deck48.order.filter(id=>completed.has(id)))}</div>`;
  picker.showModal();
  const active=picker.querySelector('[aria-current=true]');
- if(active)active.parentNode.scrollTop=active.offsetTop-active.parentNode.clientHeight/2-30;
+ if(active)active.parentNode.scrollTop=active.offsetTop+(active.offsetHeight-active.parentNode.clientHeight)/2;
 }
 picker.addEventListener('click',e=>{
  const item=e.target.closest('.stackItem');
@@ -1668,6 +1707,8 @@ function openProgress(){
  sessionView.detail='';
  refreshProgress();
  progressDialog.showModal();
+ const title=progressDialog.querySelector('#progressTitle');
+ if(document.activeElement!==title)title.focus({preventScroll:true});
  progressDialog.scrollTop=0;
 }
 progressDialog.addEventListener('click',e=>{
