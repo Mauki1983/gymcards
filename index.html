@@ -43,7 +43,7 @@ header{margin-bottom:13px}.menuBtn{margin-left:auto;display:flex;align-items:cen
 
 /* v1.9: original header and navigation, fixed while content scrolls */
 #app{padding-top:0}
-.stickyHeader{position:sticky;top:0;z-index:60;background:var(--bg);padding-top:calc(env(safe-area-inset-top) + 17px);padding-bottom:1px;isolation:isolate}
+.stickyHeader{position:sticky;top:0;z-index:60;background:var(--bg);padding-top:env(safe-area-inset-top,0px);padding-bottom:1px;isolation:isolate}
 .stickyHeader .navTop{background:var(--bg)}
 .stickyHeader .tabs{margin-bottom:10px}
 .exerciseTitle h1{margin:0 0 12px}.exerciseTitle{align-items:flex-start}
@@ -290,7 +290,7 @@ html[data-theme="pink"] .sectionSticky>.head .btn.secondary,html[data-theme="pin
 
 .compactCategoryActions{display:flex;align-items:center;justify-content:center;gap:6px}.sectionSticky .compactAllActions{gap:6px;margin-top:0}.sectionSticky .compactAllActions .searchField{padding:0 6px;gap:4px}.compactAllActions .searchField .glyph{width:15px;height:15px}.compactAllActions .searchField input::-webkit-search-cancel-button{display:none}.compactClearSearch{border:0;background:none;color:var(--muted);padding:0;flex:none;font-size:16px}.compactAllActions>.btn{padding:0 8px}.compactAllActions .focusRound,.compactCategoryActions .focusRound{background:var(--card)}html[data-theme="pink"] .compactAllActions .focusRound,html[data-theme="pink"] .compactCategoryActions .focusRound{background:#f0f1f3}.compactAllActions .focusRound.selected,.compactCategoryActions .focusRound.selected,html[data-theme="pink"] .compactAllActions .focusRound.selected,html[data-theme="pink"] .compactCategoryActions .focusRound.selected{background:var(--lime)}
 html[data-theme="pink"] .logStatsRound{color:#b5336b}
-.fixedCardBack{position:sticky;top:var(--main-header-height,170px);z-index:55;background:var(--bg)}.exercisePreview{position:relative}.variantCount{position:absolute;bottom:5px;right:12px;font-size:10px;pointer-events:none}.categorySwipe{position:relative;overflow:hidden;border-radius:17px;margin:9px 0}.categorySwipeFront.panel{position:relative;margin:0;transition:transform .18s}.categorySwipe.swiped .categorySwipeFront{transform:translateX(-144px)}.categorySwipeActions{position:absolute;right:0;top:0;bottom:0;display:flex;width:144px}.categorySwipeActions button{width:72px;border:0;color:white;background:#737985;font-size:11px}.categorySwipeActions button+button{background:#c83d45}.categoryCreateRow{display:flex;align-items:stretch;gap:8px;margin-top:8px}.categoryCreateRow .field{flex:1 1 0;width:0;min-width:0}.categoryCreateRow .btn{flex:0 0 auto;width:auto;white-space:nowrap}.categorySwipe,.categorySwipeFront,.categorySwipeFront *{touch-action:pan-y}.categorySwipeFront.panel{z-index:1}.categorySwipeActions{width:176px}.categorySwipe.swiped .categorySwipeFront{transform:translateX(-176px)}.categorySwipeActions button{width:88px;flex:0 0 88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 3px;white-space:nowrap;line-height:1.2;font-size:11px}.categorySwipeActions button .glyph{width:19px;height:19px;color:inherit}
+.fixedCardBack{position:sticky;top:var(--main-header-height,170px);z-index:55;background:var(--bg)}.exercisePreview{position:relative}.variantCount{position:absolute;top:5px;right:12px;font-size:10px;pointer-events:none}.categorySwipe{position:relative;overflow:hidden;border-radius:17px;margin:9px 0}.categorySwipeFront.panel{position:relative;margin:0;transition:transform .18s}.categorySwipe.swiped .categorySwipeFront{transform:translateX(-144px)}.categorySwipeActions{position:absolute;right:0;top:0;bottom:0;display:flex;width:144px}.categorySwipeActions button{width:72px;border:0;color:white;background:#737985;font-size:11px}.categorySwipeActions button+button{background:#c83d45}.categoryCreateRow{display:flex;align-items:stretch;gap:8px;margin-top:8px}.categoryCreateRow .field{flex:1 1 0;width:0;min-width:0}.categoryCreateRow .btn{flex:0 0 auto;width:auto;white-space:nowrap}.categorySwipe,.categorySwipeFront,.categorySwipeFront *{touch-action:pan-y}.categorySwipeFront.panel{z-index:1}.categorySwipeActions{width:176px}.categorySwipe.swiped .categorySwipeFront{transform:translateX(-176px)}.categorySwipeActions button{width:88px;flex:0 0 88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 3px;white-space:nowrap;line-height:1.2;font-size:11px}.categorySwipeActions button .glyph{width:19px;height:19px;color:inherit}
 .categorySwipe:is(.swiped,.dragging) .categoryManageInline{visibility:hidden}
 .studioSwipe .grow{min-width:0;overflow-wrap:anywhere}.categorySwipeActions button span:last-child{white-space:nowrap}.allSortMenu>.sortPair{display:flex;align-items:center;gap:6px;padding:8px 4px;border-top:1px solid var(--sub)}.sortPair>span{flex:1;min-width:0}.allSortMenu>.sortPair>button{flex:0 0 76px;width:76px;min-height:36px;padding:4px;justify-content:center;text-align:center;border:0;border-radius:10px;background:var(--sub);font-size:13px;white-space:nowrap}.allSortMenu>.sortPair>button[aria-pressed=true]{background:var(--lime);color:var(--bg)}.allSortMenu>.sortPair+button{border-top:1px solid var(--sub)}.categoryInline{flex-shrink:0;display:flex;gap:4px}.categoryInline button.categoryDelete{color:var(--danger)}
 .filterCollapse{display:flex;align-items:center;justify-content:center;width:44px;height:26px;margin:6px auto 0;padding:0;border:0;background:transparent;color:var(--muted)}
@@ -712,7 +712,7 @@ html[data-theme=pink] .status .todayGain{color:white}
 /* Keep short screens as tall as the installed app, independent of their content. */
 html,body{min-height:100%;min-height:100dvh}
 #app{min-height:100vh;min-height:100dvh;min-height:max(100dvh,var(--app-viewport-height,100dvh))}
-#app>.dock{position:fixed;transform:translate3d(0,-100%,0);overflow-anchor:none;top:100vh;top:100dvh;top:var(--app-viewport-bottom,100dvh);bottom:auto;left:0;right:0;margin:auto;max-width:680px;z-index:65;padding:16px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 90%);pointer-events:none}
+#app>.dock{position:fixed;transform:translate3d(0,-100%,0);overflow-anchor:none;top:100vh;top:100dvh;top:var(--app-viewport-bottom,100dvh);bottom:auto;left:0;right:0;margin:auto;max-width:680px;z-index:65;padding:16px 10px 2px;padding-bottom:max(2px,calc(env(safe-area-inset-bottom,0px) - 13px));background:linear-gradient(transparent,var(--bg) 90%);pointer-events:none}
 .dock .tabs{pointer-events:auto;background:#292e36;padding:4px;gap:0;border-radius:50px;box-shadow:0 4px 16px #0003,inset 0 0 0 1px #ffffff18;border:0!important}
 html[data-theme=pink] .dock .tabs{background:white;box-shadow:0 4px 16px #0001,inset 0 0 0 1px #0001}
 html #app>.dock .tabs{box-shadow:0 4px 16px #0003,inset 0 0 0 1px color-mix(in srgb,var(--lime) 36%,transparent)}
@@ -807,7 +807,7 @@ html[data-theme="pink"] .bar48 i:not(.current):not(.finished){background:#7c828d
 #app:has(#rail48)>.stickyHeader{flex:none}
 .focusList:has(#rail48){display:flex;flex-direction:column;flex:1;min-height:0}
 .focusList:has(#rail48)>.sectionSticky{position:relative;top:auto;flex:none}
-.focusList:has(>.sectionSticky>.panel) > #rail48{min-height:240px}
+.focusList:has(>.sectionSticky>.panel) > .deckSurface > #rail48{min-height:240px}
 #rail48{display:flex;flex:1;min-height:0;position:relative;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;align-items:stretch;margin:0 -15px;touch-action:pan-x pan-y}
 #rail48::-webkit-scrollbar{display:none}
 .page48{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;padding:0 15px;display:flex;flex-direction:column;min-height:0}
@@ -1008,5 +1008,25 @@ html[data-theme=pink]{--area:#eae7eb;--edge:#b5336b66;--training-heading:#a33364
 .focusSwap svg{width:17px;height:17px}
 .focusSwap:disabled{opacity:.35}
 .focusExerciseTitle .focusVariantCount{margin-left:auto}
-#app .btn.addExercise{font-weight:400}
-</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.55" defer></script><script src="anleitung.js?v=3.0.55" defer></script><script src="app.js?v=3.0.55" defer></script></body></html>
+#app .btn.addExercise{font-size:13px;font-weight:700}
+.exercisePreview .cardname{overflow-wrap:anywhere}
+.exercisePreview .variantCount{top:3px;line-height:11px}
+.stickyHeader .navDivider{margin-inline:calc(50% - 50vw);border-radius:0}
+.stickyHeader,.focusList>.sectionSticky{margin-inline:-15px;padding-inline:15px}
+header.focusHeader>.settingInfo{justify-self:end;width:44px;height:44px;margin:0}
+header.focusHeader>.settingInfo::after{inset:0}
+header.focusHeader>.settingInfo svg{width:21px;height:21px}
+#app.simpleMode>.dock .navTop{grid-template-columns:1fr}
+#app.simpleMode>.dock .navTop .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.simpleMode .variantPanel .variantControlPanel.focusActions{grid-template-rows:repeat(2,30px)}
+.simpleMode .settingSwitch:disabled{opacity:.55}
+.simpleMode .variantIncrease{display:none}
+.simpleMode .variantPanel .variantValues:not(.multiRead){grid-template-rows:16px 38px}
+.simpleMode .variantLastWorkout{visibility:hidden}
+.statsPanel .statsMetrics.withGains{grid-template-columns:repeat(2,minmax(0,1fr))}
+.deckSurface{display:flex;flex-direction:column;flex:1;min-height:0;margin-inline:-9px;padding-inline:9px;background:var(--area);border-radius:24px;box-shadow:inset 0 0 0 1px var(--edge)}
+.deckSurface .page48>.list48,.deckSurface #rail48>.dayEmpty,.deckSurface .controls48{background:transparent;box-shadow:none}
+.deckSurface .controls48{margin-top:0}
+.focusList:has(>.sectionSticky>.panel)>.deckSurface{min-height:calc(340px + env(safe-area-inset-bottom,0px))}
+
+</style></head><body><main id="app"></main><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.56" defer></script><script src="anleitung.js?v=3.0.56" defer></script><script src="app.js?v=3.0.56" defer></script></body></html>
