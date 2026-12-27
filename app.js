@@ -964,80 +964,95 @@ window.addEventListener('resize',queueCenter59);
 for(const event of ['focusin','input','change','click'])document.addEventListener(event,e=>{
  if(e.target.closest?.('.fixedValues58,.valuePickerMenu'))queueCenter59()
 },true);
-function bindEditor59(fixed){
+function bindEditor60(fixed){
+ fixed.cleanEditor60?.();
  fixed.querySelectorAll('.edit48,.deckSetRows48').forEach(box=>box.addEventListener('scroll',positionValuePicker,{passive:true}));
  const rows=fixed.querySelector('.deckSetRows48');
- if(!rows||rows.children.length<=9)return;
- const holder=document.createElement('div');holder.className='setArrows59';
- fixed.querySelector('.focusActions').append(holder);
- const buttons=[-1,1].map(dir=>{
-  const b=document.createElement('button');b.type='button';
-  b.setAttribute('aria-label',dir<0?uiText('Vorherige Sätze','Previous sets'):uiText('Weitere Sätze','More sets'));
-  b.innerHTML='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(dir<0?'M5 13l5-5 5 5':'M5 7l5 5 5-5')+'"/></svg>';
-  b.onclick=()=>rows.scrollBy({top:dir*(rows.children[3].offsetTop-rows.children[0].offsetTop),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-  holder.append(b);return b
+ if(!rows)return;
+ const wrap=document.createElement('div');wrap.className='setScroll60';
+ rows.before(wrap);wrap.append(rows);
+ const track=document.createElement('div');track.className='setScrollTrack60';track.hidden=true;
+ track.setAttribute('role','scrollbar');track.setAttribute('aria-label',uiText('Sätze scrollen','Scroll sets'));track.setAttribute('aria-orientation','vertical');track.tabIndex=0;
+ const thumb=document.createElement('div');thumb.className='setScrollThumb60';track.append(thumb);wrap.append(track);
+ const max=()=>Math.max(0,rows.scrollHeight-rows.clientHeight);
+ const update=()=>{
+  const overflow=max()>1;
+  wrap.classList.toggle('hasScroll60',overflow);track.hidden=!overflow;
+  if(!overflow)return;
+  const h=track.clientHeight,size=Math.min(h,Math.max(18,h*rows.clientHeight/rows.scrollHeight));
+  thumb.style.height=size+'px';thumb.style.top=(h-size)*rows.scrollTop/max()+'px';
+  track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(Math.round(100*rows.scrollTop/max())));
+ };
+ let grab=0;
+ const move=e=>{
+  const h=track.clientHeight-thumb.offsetHeight;
+  if(h>0)rows.scrollTop=(e.clientY-track.getBoundingClientRect().top-grab)/h*max()
+ };
+ track.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  e.preventDefault();const y=e.clientY-track.getBoundingClientRect().top;
+  grab=y>=thumb.offsetTop&&y<=thumb.offsetTop+thumb.offsetHeight?y-thumb.offsetTop:thumb.offsetHeight/2;
+  track.setPointerCapture(e.pointerId);move(e)
  });
- const update=()=>{buttons[0].hidden=rows.scrollTop<1;buttons[1].hidden=rows.scrollTop+rows.clientHeight>=rows.scrollHeight-1};
- rows.addEventListener('scroll',update,{passive:true});update();requestAnimationFrame(update);
+ track.addEventListener('pointermove',e=>{if(track.hasPointerCapture(e.pointerId))move(e)});
+ track.addEventListener('keydown',e=>{
+  const delta={ArrowUp:-40,ArrowDown:40,PageUp:-rows.clientHeight,PageDown:rows.clientHeight,Home:-max(),End:max()}[e.key];
+  if(delta!==undefined){e.preventDefault();rows.scrollTop+=delta}
+ });
+ rows.addEventListener('scroll',update,{passive:true});
+ const observer=typeof ResizeObserver==='function'?new ResizeObserver(update):null;observer?.observe(rows);
+ if(!observer)window.addEventListener('resize',update);
+ fixed.cleanEditor60=()=>{observer?.disconnect();window.removeEventListener('resize',update);fixed.cleanEditor60=null};
+ update();requestAnimationFrame(update);
 }
-function gestures59(rail,pages,current,update){
- let drag=null,anim=0,ignoreUntil=0;
- const limit=n=>Math.min(pages.length-1,Math.max(0,n));
- function go(target){
-  cancelAnimationFrame(anim);
-  const x=rail.scrollLeft,end=limit(target)*rail.clientWidth,start=performance.now();
-  function frame(now){
-   if(!rail.isConnected)return;
-   const p=Math.min(1,(now-start)/210);
-   rail.scrollLeft=x+(end-x)*(1-(1-p)**3);
-   if(p<1)anim=requestAnimationFrame(frame);else{anim=0;update()}
+// Keep native scrolling and snapping, but expose only the current card and its
+// immediate neighbours to the scroll container. Rebase once the gesture settles.
+function deckRange60(rail,pages,initial){
+ let start=0,end=0,touching=false,timer=0,dead=false,observer;
+ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function show(index){
+  start=Math.max(0,index-1);end=Math.min(pages.length-1,index+1);
+  pages.forEach((p,i)=>{p.hidden=i<start||i>end});
+  rail.scrollTo({left:(index-start)*rail.clientWidth,behavior:'instant'});
+ }
+ function index(){return Math.max(start,Math.min(end,start+Math.round(rail.scrollLeft/rail.clientWidth)))}
+ show(initial);
+ return {index,bind(current,update){
+  const nativeEnd='onscrollend' in rail;
+  function settle(){
+   clearTimeout(timer);
+   if(dead||touching||!rail.isConnected||!rail.clientWidth)return;
+   const target=index(),left=(target-start)*rail.clientWidth;
+   if(Math.abs(rail.scrollLeft-left)>1){
+    if(!nativeEnd){rail.scrollTo({left,behavior:reduced()?'instant':'smooth'});schedule()}
+    return
+   }
+   if(target!==current()){
+    update();
+    if(rail.isConnected)show(current())
+   }
   }
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){rail.scrollLeft=end;anim=0;update()}else anim=requestAnimationFrame(frame)
- }
- rail.turn59=dir=>{if(!anim&&!drag)go(current()+dir)};
- rail.addEventListener('touchstart',e=>{
-  closeValuePicker();
-  if(e.touches.length!==1){if(drag)go(drag.origin);drag=null;return}
-  cancelAnimationFrame(anim);anim=0;update();
-  const t=e.touches[0];drag={x:t.clientX,y:t.clientY,start:performance.now(),origin:current(),active:false};
- },{passive:true});
- rail.addEventListener('touchmove',e=>{
-  if(!drag||e.touches.length!==1)return;
-  const t=e.touches[0],dx=drag.x-t.clientX,dy=drag.y-t.clientY;
-  if(!drag.active){
-   if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
-   if(Math.abs(dy)>=Math.abs(dx)){go(drag.origin);drag=null;return}
-   drag.active=true
-  }
-  if(e.cancelable)e.preventDefault();
-  const w=rail.clientWidth;
-  rail.scrollLeft=drag.origin*w+Math.max(-w,Math.min(w,dx))
- },{passive:false});
- function finish(e){
-  if(!drag)return;
-  const d=drag;drag=null;
-  if(!d.active){if(Math.abs(rail.scrollLeft-d.origin*rail.clientWidth)>1)go(d.origin);return}
-  ignoreUntil=performance.now()+320;
-  const dx=d.x-(e.changedTouches[0]?.clientX??d.x);
-  const advance=e.type==='touchend'&&(Math.abs(dx)>rail.clientWidth*.22||(Math.abs(dx)>30&&performance.now()-d.start<260));
-  go(d.origin+(advance?Math.sign(dx):0))
- }
- rail.addEventListener('touchend',finish,{passive:true});rail.addEventListener('touchcancel',finish,{passive:true});
- rail.addEventListener('click',e=>{if(performance.now()<ignoreUntil){e.stopPropagation();e.preventDefault()}},true);
- let wheelUntil=0;
- rail.addEventListener('wheel',e=>{
-  if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
-  e.preventDefault();const now=performance.now();if(now>wheelUntil)rail.turn59(Math.sign(e.deltaX));wheelUntil=now+180;
- },{passive:false});
- let width=rail.clientWidth;
- if(typeof ResizeObserver==='function'){
-  const observer=new ResizeObserver(()=>{if(width!==rail.clientWidth){width=rail.clientWidth;cancelAnimationFrame(anim);anim=0;drag=null;rail.scrollLeft=current()*width}});
-  observer.observe(rail);rail.clean59=()=>observer.disconnect();
- }
+  function schedule(){clearTimeout(timer);if(!nativeEnd&&!touching)timer=setTimeout(settle,180)}
+  rail.addEventListener('scroll',schedule,{passive:true});
+  rail.addEventListener('scrollend',settle,{passive:true});
+  rail.addEventListener('touchstart',()=>{touching=true;clearTimeout(timer);closeValuePicker()},{passive:true});
+  function touchEnd(e){if(e.touches.length)return;touching=false;schedule()}
+  rail.addEventListener('touchend',touchEnd,{passive:true});rail.addEventListener('touchcancel',touchEnd,{passive:true});
+  rail.turn60=dir=>{
+   if(touching||Math.abs(rail.scrollLeft-(current()-start)*rail.clientWidth)>1)return;
+   const target=Math.max(start,Math.min(end,current()+dir));
+   rail.scrollTo({left:(target-start)*rail.clientWidth,behavior:reduced()?'instant':'smooth'});schedule()
+  };
+  let width=rail.clientWidth;
+  const resize=()=>{if(width!==rail.clientWidth){width=rail.clientWidth;show(current())}};
+  if(typeof ResizeObserver==='function'){observer=new ResizeObserver(resize);observer.observe(rail)}else window.addEventListener('resize',resize);
+  rail.clean60=()=>{dead=true;clearTimeout(timer);observer?.disconnect();window.removeEventListener('resize',resize)};
+ }}
 }
 
 function keepScroll48(){
- $('rail48')?.clean59?.();
+ $('rail48')?.clean60?.();
+ document.querySelector('.fixedValues58')?.cleanEditor60?.();
  const page=document.querySelector('.page48:not([inert])');
  if(page)deck48.offset={id:+page.dataset.id,list:page.querySelector('.list48').scrollTop,editor:document.querySelector('.fixedValues58 .edit48')?.scrollTop||0,sets:document.querySelector('.fixedValues58 .deckSetRows48')?.scrollTop||0,chosen:deck48.chosen};
  else if(!focus.active)deck48.offset=null;
@@ -1048,16 +1063,16 @@ function mountDeck48(){
  const count=document.querySelector('.focusResultCount'),prev=document.querySelector('[data-action=turn48][data-id="-1"]'),next=document.querySelector('[data-action=turn48][data-id="1"]');
  let index=pages.findIndex(p=>+p.dataset.id===z.current);
  if(index<0)return;
- rail.scrollLeft=index*rail.clientWidth;
+ const range=deckRange60(rail,pages,index);
  const page=pages[index],list=page.querySelector('.list48'),edit=document.querySelector('.fixedValues58 .edit48');
  if(list&&z.offset?.id===z.current){
   list.scrollTop=z.offset.list;
   if(edit&&z.offset.chosen===z.chosen){edit.scrollTop=z.offset.editor;const sets=edit.querySelector('.deckSetRows48');if(sets)sets.scrollTop=z.offset.sets||0;}
  }
- bindEditor59(rail.nextElementSibling);requestAnimationFrame(()=>center59());
+ bindEditor60(rail.nextElementSibling);requestAnimationFrame(()=>center59());
  const update=()=>{
   if(!rail.isConnected||!rail.clientWidth)return;
-  const i=Math.max(0,Math.min(pages.length-1,Math.round(rail.scrollLeft/rail.clientWidth)));
+  const i=range.index();
   if(i===index)return;
   closeValuePicker();
   const old=pages[index],page=pages[i];index=i;
@@ -1070,17 +1085,16 @@ function mountDeck48(){
   z.current=+page.dataset.id;z.chosen=Number(page.querySelector('.chosen .hit48')?.dataset.id)||null;
   if(z.peek&&z.current!==z.peek.id){z.peek=null;render();return}
   const fixed=rail.nextElementSibling,selected=device(z.chosen);
+  fixed.cleanEditor60?.();
   fixed.innerHTML=selected?editor48(selected):'';
   installValuePickers(fixed);
-  bindEditor59(fixed);requestAnimationFrame(()=>center59());
+  bindEditor60(fixed);requestAnimationFrame(()=>center59());
   count.textContent=position48(+page.dataset.index,steps.length);
   steps.forEach((s,j)=>s.classList.toggle('current',j===+page.dataset.index));
   prev.disabled=i===0;next.disabled=i===pages.length-1;refreshSwapButton();
   refreshRecord48()
  };
- rail.addEventListener('scroll',update,{passive:true});
- rail.addEventListener('scrollend',update);
- gestures59(rail,pages,()=>index,update);
+ range.bind(()=>index,update);
 }
 function afterRecorded48(d){
  noteRecording();
@@ -1800,7 +1814,7 @@ case 'turn48':{if(deck48.peek){
  const next=deck48.visible[deck48.visible.indexOf(deck48.current)+id];
  if(next!=null){deck48.peek=null;deck48.current=next;deck48.chosen=null;render()}
  break
-}const rail=$('rail48');rail?.turn59?.(id);break}
+}const rail=$('rail48');rail?.turn60?.(id);break}
 case 'record48':if(deck48.chosen&&device(deck48.chosen)?.card===deck48.current)action('focusRecord',{dataset:{id:deck48.chosen}});break;
 case 'metric48':deck48.metrics[id]=!deck48.metrics[id];render();break;
 case 'focusGroupToggle':if(focus.expanded.has(id))focus.expanded.delete(id);else focus.expanded.add(id);render();break;

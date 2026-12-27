@@ -1,5 +1,5 @@
-const CACHE='gymcards-v3.0.59';
-const ASSETS=['./','./index.html','./storage.js?v=3.0.59','./app.js?v=3.0.59','./i18n.js?v=3.0.59','./anleitung.js?v=3.0.59','./manifest.webmanifest','./icon-192.png?v=1.9','./icon-512.png?v=1.9','./apple-touch-icon-v18.png','./gymcards-home-192.png','./gymcards-home-512.png','./apple-touch-icon-gymcards.png','./muscle-icon.png?v=1.8','./icon-pink.png'];
+const CACHE='gymcards-v3.0.60';
+const ASSETS=['./','./index.html','./storage.js?v=3.0.60','./app.js?v=3.0.60','./i18n.js?v=3.0.60','./anleitung.js?v=3.0.60','./manifest.webmanifest','./icon-192.png?v=1.9','./icon-512.png?v=1.9','./apple-touch-icon-v18.png','./gymcards-home-192.png','./gymcards-home-512.png','./apple-touch-icon-gymcards.png','./muscle-icon.png?v=1.8','./icon-pink.png'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting();})());});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith('gymcards-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})());});
 self.addEventListener('fetch',e=>{
