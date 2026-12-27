@@ -1,4 +1,5 @@
 'use strict';
+if(navigator.standalone===true&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)))document.documentElement.classList.add('iosInstalled63');
 // A derived plan. No tags or order entries are added to user plans.
 const SMART='\u0000gymcards-smart';
 const inSmart=()=>state.category===SMART&&state.tab==='plans';
@@ -733,17 +734,33 @@ function draftMuscle(t){
  const label=esc(categoryLabel(t,'muscles'));
  return '<button class="tag choose '+(active?secondary?'roleSecondary':'on':'')+'" data-action="draftTag" data-key="muscles" data-name="'+attr(t)+'" aria-pressed="'+active+'" aria-label="'+label+(active?' · '+(secondary?uiText('Nebenmuskel','Secondary muscle'):uiText('Hauptmuskel','Primary muscle')):'')+'">'+label+'</button>';
 }
+function volumeDate63(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const n=Date.parse(value);return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===value;
+}
+function volumeRange63(v){
+ const end=v.days===0?v.to:today(),start=v.days===0?v.from:new Date(Date.parse(end)-(v.days-1)*86400000).toISOString().slice(0,10);
+ return {start,end,length:(Date.parse(end)-Date.parse(start))/86400000+1};
+}
 function volumeConfig(){
  const x=db.volumeSettings||{};
  const min=Number.isInteger(x.min)&&x.min>=0&&x.min<99?x.min:10;
- return {min,max:Number.isInteger(x.max)&&x.max>min&&x.max<=99?x.max:Math.max(20,min+1),days:[7,14,28].includes(x.days)?x.days:14};
+ return {min,max:Number.isInteger(x.max)&&x.max>min&&x.max<=99?x.max:Math.max(20,min+1),days:x.days===0&&volumeDate63(x.from)&&volumeDate63(x.to)&&x.from<=x.to&&x.to<=today()?0:[7,14,28].includes(x.days)?x.days:14,
+ sum:x.sum===true,from:x.from,to:x.to};
 }
 function volumeAction(a,n){
  if(a==='loadGear')state.loadEdit=!state.loadEdit;
  else if(a==='loadRow')state.loadDetail=state.loadDetail===db.muscles[n]?null:db.muscles[n];
  else{
   const v=volumeConfig(),old=db.volumeSettings;
-  if(a==='loadDays')v.days=n;
+  if(a==='loadView63')v.sum=n===1;
+  if(a==='loadDays'){
+   if(n===0&&v.days!==0){
+    const range=volumeRange63(v);
+    if(v.days===28||!volumeDate63(v.from)||!volumeDate63(v.to)||v.from>v.to||v.to>today()){v.from=range.start;v.to=range.end}
+   }
+   v.days=n;
+  }
   if(a==='loadMin')v.min=Math.max(0,Math.min(v.max-1,v.min+n));
   if(a==='loadMax')v.max=Math.min(99,Math.max(v.min+1,v.max+n));
   db.volumeSettings=v;
@@ -751,8 +768,20 @@ function volumeAction(a,n){
  }
  renderStatsFilter();
 }
-function volumeRows(days){
- const now=Date.parse(today()),rows=new Map(db.muscles.map(m=>[m,new Map()]));
+document.addEventListener('change',e=>{
+ if(!e.target.matches('.loadDates63 input'))return;
+ const from=$('loadFrom63'),to=$('loadTo63'),hint=$('loadError63');
+ if(!from||!to||!hint)return;
+ const valid=volumeDate63(from.value)&&volumeDate63(to.value)&&from.value<=to.value&&to.value<=today();
+ hint.hidden=valid;
+ if(!valid)return;
+ const old=db.volumeSettings;
+ db.volumeSettings={...volumeConfig(),days:0,from:from.value,to:to.value};
+ if(!save())db.volumeSettings=old;
+ renderStatsFilter();
+});
+function volumeRows(days,end){
+ const now=Date.parse(end),rows=new Map(db.muscles.map(m=>[m,new Map()]));
  for(const {h,c} of journal()){
   const age=(now-Date.parse(h.date))/86400000;
   if(!(age>=0&&age<days&&validSets(h.sets)))continue;
@@ -768,25 +797,35 @@ function statsHeading(panel,title,subtitle,controls){
  return `<div class="statsHead"><button type="button" class="statsFold" data-action="statsFold" data-panel="${panel}" aria-expanded="${open}"><span><strong>${title}</strong><span class="small muted">${subtitle}</span></span>${expandChevron(open)}</button>${open?controls:''}</div>`;
 }
 function loadUI(){
- const t=uiText,{min:loSets,max:hiSets,days:loadDays}=volumeConfig(),loadEdit=state.loadEdit,detailIndex=db.muscles.indexOf(state.loadDetail),totals=volumeRows(loadDays);
- const countLabel=n=>setCountLabel(Math.ceil(n));
-const avg=totals.map(rows=>Math.ceil(rows.reduce((s,x)=>s+x[1],0)*7/loadDays)),max=5*Math.ceil(Math.max(hiSets+4,...avg)/5),pct=v=>100*v/max+'%';
+ const t=uiText,v63=volumeConfig(),range=volumeRange63(v63),loadDays=range.length,sum=v63.sum;
+ const loadEdit=state.loadEdit,detailIndex=db.muscles.indexOf(state.loadDetail),totals=volumeRows(loadDays,range.end);
+ const fmt63=n=>String(n).replace('.',language==='de'?',':'.');
+ const countLabel=n=>sum?fmt63(n)+' '+t(n===1?'Satz':'Sätze',n===1?'set':'sets'):setCountLabel(Math.ceil(n));
+
+ const loSets=sum?Math.ceil(v63.min*loadDays/7):v63.min,hiSets=sum?Math.max(loSets,Math.floor(v63.max*loadDays/7)):v63.max;
+ const avg=totals.map(rows=>{const n=rows.reduce((s,x)=>s+x[1],0);return sum?n:Math.ceil(n*7/loadDays)});
+ const max=5*Math.ceil(Math.max(hiSets+4,...avg)/5),pct=v=>100*v/max+'%';
+ const dayText=loadDays+t(loadDays===1?' Tag':' Tage',loadDays===1?' day':' days');
+ const custom=![7,14].includes(v63.days);
+ const switch63=(action,id,active,label,name)=>'<button type="button" data-action="'+action+'" data-id="'+id+'" aria-pressed="'+active+'" aria-label="'+name+'">'+label+'</button>';
+ const mode63='<div class="loadSwitch63"><div class="loadMode63">'+switch63('loadView63',0,!sum,'Ø',t('Durchschnitt pro Woche','Average per week'))+switch63('loadView63',1,sum,'∑',t('Gesamt','Total'))+'</div><i></i><div class="loadPeriod63">'+[7,14,0].map(n=>{const label=n?n+t(' Tage',' days'):t('Individuell','Custom');return switch63('loadDays',n,n===0?custom:n===v63.days,label,label)}).join('')+'</div></div>';
+ const dates63=custom?`<div class="loadDates63"><input type="date" id="loadFrom63" aria-label="${t('Von','From')}" value="${range.start}" max="${today()}"><span>–</span><input type="date" id="loadTo63" aria-label="${t('Bis','To')}" value="${range.end}" max="${today()}"></div><div id="loadError63" role="alert" hidden>${t('Bitte einen gültigen Zeitraum bis heute wählen.','Choose a valid date range ending today or earlier.')}</div>`:'';
 const step=(key,label,num)=>'<span>'+label+'</span>'+[-1,1].map(n=>(n===1?'<b>'+num+'</b>':'')+'<button data-action="load'+key+'" data-id="'+n+'" aria-label="'+label+' '+(n>0?'+1':'−1')+'">'+(n>0?'+':'−')+'</button>').join('');
 const order=avg.map((_,i)=>i);
  if(state.loadSort)order.sort((a,b)=>state.loadSort===1?avg[b]-avg[a]:avg[a]-avg[b]);
  const sortNames=[t('Individuell','Custom'),t('Höchste zuerst','Highest first'),t('Niedrigste zuerst','Lowest first')];
  const target=avg.filter(n=>n>=loSets&&n<=hiSets).length;
  const summary=target+t(' von ',' of ')+avg.length+t(' im Zielbereich · ',' in range · ')+loadDays+t(' Tage',' days');
- const subtitle=statsView.load?t('Ø Sätze pro Woche','Avg. sets per week')+(state.loadSort?' · '+sortNames[state.loadSort]:''):summary;
+ const subtitle=statsView.load?(sum?t('Sätze gesamt','Total sets'):t('Ø Sätze pro Woche','Avg. sets per week'))+' · '+dayText+(state.loadSort?' · '+sortNames[state.loadSort]:''):summary;
  const controls=`<button class="focusRound ${state.loadSort?'selected':''}" data-action="loadSort" aria-label="${t('Sortierung','Order')}: ${sortNames[state.loadSort]}. ${t('Wechseln zu','Switch to')} ${sortNames[(state.loadSort+1)%3]}">${sortGlyph()}</button><button class="focusRound ${loadEdit?'selected':''}" data-action="loadGear" aria-expanded="${loadEdit}" aria-label="${t('Grenzen einstellen','Adjust range')}">${glyph('settings')}</button>`;
  const start='<section class="panel statsPanel load">'+statsHeading('load',t('Muskelgruppenbelastung','Muscle group volume'),subtitle,controls);
  if(!statsView.load)return start+'</section>';
  return start+
-(loadEdit?'<div class="limits">'+step('Min','Min.',loSets)+'<i></i>'+step('Max','Max.',hiSets)+'</div>':'')+
-'<div class="statsMetrics">'+[7,14,28].map(n=>'<button class="'+(n===loadDays?'active':'')+'" data-action="loadDays" data-id="'+n+'">'+n+t(' Tage',' days')+'</button>').join('')+'</div>'+
-'<div class="loadAxis"><span></span><div>'+Array.from({length:max/5+1},(_,i)=>i%Math.ceil(max/30)?'':'<small style="left:'+pct(i*5)+'">'+i*5+'</small>').join('')+'</div></div>'+
-(!avg.length?'<div class="small muted">'+t('Noch keine Muskelgruppen','No muscle groups yet')+'</div>':'')+order.map(i=>{const v=avg[i];return '<button class="loadRow" data-action="loadRow" data-id="'+i+'" aria-expanded="'+(detailIndex===i)+'"><span>'+esc(categoryLabel(db.muscles[i],'muscles'))+'</span><span class="loadPlot"><i style="left:'+pct(loSets)+';width:'+pct(hiSets-loSets)+'"></i><b style="width:'+pct(v)+';background:var(--'+(v<loSets?'low':v>hiSets?'high':'lime')+')"></b></span><strong>'+v+'</strong></button>'+
-(detailIndex===i?'<div class="loadDetail">'+(totals[i].length?totals[i].map(([name,num])=>'<div><span>'+esc(name)+'</span><b>'+countLabel(num)+'</b></div>').join('')+'<div>'+t('Gesamt in ','Total in ')+loadDays+t(' Tagen',' days')+'<b>'+countLabel(totals[i].reduce((s,r)=>s+r[1],0))+'</b></div>':t('Keine Sätze im Zeitraum','No sets in this period'))+'</div>':'')}).join('')+
+(loadEdit?'<div class="small muted">'+t('Zielbereich pro Woche','Weekly target range')+'</div><div class="limits">'+step('Min','Min.',v63.min)+'<i></i>'+step('Max','Max.',v63.max)+'</div>':'')+
+mode63+dates63+
+'<div class="loadAxis"><span></span><div>'+Array.from({length:Math.floor(max/(5*Math.ceil(max/30)))+1},(_,i)=>{const tick=i*5*Math.ceil(max/30);return '<small style="left:'+pct(tick)+'">'+tick+'</small>'}).join('')+'</div></div>'+
+(!avg.length?'<div class="small muted">'+t('Noch keine Muskelgruppen','No muscle groups yet')+'</div>':'')+order.map(i=>{const v=avg[i];return '<button class="loadRow" data-action="loadRow" data-id="'+i+'" aria-expanded="'+(detailIndex===i)+'"><span>'+esc(categoryLabel(db.muscles[i],'muscles'))+'</span><span class="loadPlot"><i style="left:'+pct(loSets)+';width:'+pct(hiSets-loSets)+'"></i><b style="width:'+pct(v)+';background:var(--'+(v<loSets?'low':v>hiSets?'high':'lime')+')"></b></span><strong>'+fmt63(v)+'</strong></button>'+
+(detailIndex===i?'<div class="loadDetail">'+(totals[i].length?totals[i].map(([name,num])=>'<div><span>'+esc(name)+'</span><b>'+countLabel(num)+'</b></div>').join('')+'<div>'+t('Gesamt in ','Total in ')+loadDays+t(loadDays===1?' Tag':' Tagen',loadDays===1?' day':' days')+'<b>'+countLabel(totals[i].reduce((s,r)=>s+r[1],0))+'</b></div>':t('Keine Sätze im Zeitraum','No sets in this period'))+'</div>':'')}).join('')+
 '<div class="loadLegend"><span>'+t('Unter ','Below ')+loSets+'</span><span>'+loSets+'–'+hiSets+'</span><span>'+t('Über ','Above ')+hiSets+'</span></div></section>'
 }
 
@@ -927,7 +966,7 @@ function deckPage48(id,variants,index){
   const h=!simpleMode()&&d.history.find(h=>h.date===today()),inc=!simpleMode()&&increase(d),single=!multi(d);
   const recent=simpleMode()?null:single?inc?.since:measure(d).since;
   const gain=recent==null?'':(single?'+'+String(inc.amount).replace('.',language==='de'?',':'.')+' '+inc.unit+' · ':'')+recent+uiText(recent===1?' Training seit Steigerung':' Trainings seit Steigerung',recent===1?' workout since increase':' workouts since increase');
-  return `<div class="choice48 ${selected===d?'chosen':''}"><button class="hit48" data-action="pick48" data-id="${d.id}" aria-pressed="${selected===d}" aria-label="${attr(d.name)}"></button>${thumb(d.photo,false,false,true)}<div class="desc48"><b>${esc(d.name)}</b><small>${esc(studioLabel(d.studio))}</small>${h?'<div class="status focusCompleted">'+completedLabel(d,h)+'</div>':''}${gain?'<div class="status">↗ '+esc(gain)+'</div>':''}</div>
+  return `<div class="choice48 ${selected===d?'chosen':''}"><button class="hit48" data-action="pick48" data-id="${d.id}" aria-pressed="${selected===d}" aria-label="${attr(d.name)}"></button>${thumb(d.photo,false,true,true)}<div class="desc48"><b>${esc(d.name)}</b><small>${esc(studioLabel(d.studio))}</small>${h?'<div class="status focusCompleted">'+completedLabel(d,h)+'</div>':''}${gain?'<div class="status">↗ '+esc(gain)+'</div>':''}</div>
  <div class="tools48"><button class="iconBtn" data-action="focusHistory" data-id="${d.id}" aria-label="${uiText('Historie','History')}">${glyph('history')}</button><button class="iconBtn${noteMarker(d)}" data-action="focusNotes" data-id="${d.id}" aria-label="${uiText('Notizen','Notes')}">${glyph('notes')}</button></div></div>`
  }).join('');
  return `<section class="page48" data-id="${id}" data-index="${index}" ${active?'':'inert'}><div class="frame58"><div class="list48"><div class="exercise48">${thumb(c.photo,false,true)}<div><strong>${esc(c.name)}</strong><div class="tags">${tags(c)}</div></div></div><div class="variantTitle48">${uiText('Varianten','Variants')}</div><div class="variants61">${choices}</div></div></div></section>`
@@ -974,19 +1013,24 @@ function bindEditor60(fixed){
  fixed.querySelectorAll('.edit48,.deckSetRows48').forEach(box=>box.addEventListener('scroll',positionValuePicker,{passive:true}));
  const rows=fixed.querySelector('.deckSetRows48');
  if(!rows)return;
- const wrap=document.createElement('div');wrap.className='setScroll60';
+ fixed.cleanEditor60=bindScroll63(rows,false);
+}
+function bindScroll63(rows,variants){
+ const wrap=document.createElement('div');wrap.className=variants?'variantScroll63':'setScroll60';
  rows.before(wrap);wrap.append(rows);
  const track=document.createElement('div');track.className='setScrollTrack60';track.hidden=true;
- track.setAttribute('role','scrollbar');track.setAttribute('aria-label',uiText('Sätze scrollen','Scroll sets'));track.setAttribute('aria-orientation','vertical');track.tabIndex=0;
+ track.setAttribute('role','scrollbar');track.setAttribute('aria-label',variants?uiText('Varianten scrollen','Scroll variants'):uiText('Sätze scrollen','Scroll sets'));track.setAttribute('aria-orientation','vertical');track.tabIndex=0;
  const thumb=document.createElement('div');thumb.className='setScrollThumb60';track.append(thumb);wrap.append(track);
  const max=()=>Math.max(0,rows.scrollHeight-rows.clientHeight);
  const update=()=>{
-  const overflow=max()>1;
+  if(!rows.isConnected)return;
+  const overflow=rows.clientHeight>0&&max()>1;
   wrap.classList.toggle('hasScroll60',overflow);track.hidden=!overflow;
   if(!overflow)return;
   const h=track.clientHeight,size=Math.min(h,Math.max(18,h*rows.clientHeight/rows.scrollHeight));
-  thumb.style.height=size+'px';thumb.style.top=(h-size)*rows.scrollTop/max()+'px';
-  track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(Math.round(100*rows.scrollTop/max())));
+  const fraction=Math.max(0,Math.min(1,rows.scrollTop/max()));
+  thumb.style.height=size+'px';thumb.style.top=(h-size)*fraction+'px';
+  track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(Math.round(100*fraction)));
  };
  let grab=0;
  const move=e=>{
@@ -1007,17 +1051,24 @@ function bindEditor60(fixed){
  rows.addEventListener('scroll',update,{passive:true});
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(update):null;observer?.observe(rows);
  if(!observer)window.addEventListener('resize',update);
- fixed.cleanEditor60=()=>{observer?.disconnect();window.removeEventListener('resize',update);fixed.cleanEditor60=null};
  update();requestAnimationFrame(update);
+ return ()=>{observer?.disconnect();window.removeEventListener('resize',update);rows.removeEventListener('scroll',update);if(variants)wrap.replaceWith(rows)};
+
 }
 // Keep native scrolling and snapping, but expose only the current card and its
 // immediate neighbours to the scroll container. Rebase once the gesture settles.
 function deckRange60(rail,pages,initial){
  let start=0,end=0,touching=false,timer=0,dead=false,observer;
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const scrollbars=new Map();
  function show(index){
   start=Math.max(0,index-1);end=Math.min(pages.length-1,index+1);
   pages.forEach((p,i)=>{p.hidden=i<start||i>end});
+  for(const [p,clean] of scrollbars)if(p.hidden){clean();scrollbars.delete(p)}
+  for(let i=start;i<=end;i++){
+   const p=pages[i],rows=p.querySelector('.variants61');
+   if(rows&&!scrollbars.has(p))scrollbars.set(p,bindScroll63(rows,true));
+  }
   rail.scrollTo({left:(index-start)*rail.clientWidth,behavior:'instant'});
  }
  function index(){return Math.max(start,Math.min(end,start+Math.round(rail.scrollLeft/rail.clientWidth)))}
@@ -1051,7 +1102,7 @@ function deckRange60(rail,pages,initial){
   let width=rail.clientWidth;
   const resize=()=>{if(width!==rail.clientWidth){width=rail.clientWidth;show(current())}};
   if(typeof ResizeObserver==='function'){observer=new ResizeObserver(resize);observer.observe(rail)}else window.addEventListener('resize',resize);
-  rail.clean60=()=>{dead=true;clearTimeout(timer);observer?.disconnect();window.removeEventListener('resize',resize)};
+  rail.clean60=()=>{dead=true;for(const clean of scrollbars.values())clean();scrollbars.clear();clearTimeout(timer);observer?.disconnect();window.removeEventListener('resize',resize)};
  }}
 }
 
@@ -1618,6 +1669,46 @@ window.addEventListener('pageshow',scheduleAppViewport);
 window.visualViewport?.addEventListener('resize',scheduleAppViewport,{passive:true});
 window.visualViewport?.addEventListener('scroll',scheduleAppViewport,{passive:true});
 document.addEventListener('focusout',scheduleAppViewport);
+// The OS may leave the document panned after dismissing the number keyboard.
+let deckInput63=null,restoreTimer63=0;
+function restoreDeck63(){
+ const session=deckInput63;
+ if(!session)return;
+ clearTimeout(restoreTimer63);
+ restoreTimer63=setTimeout(()=>{
+  if(session!==deckInput63)return;
+  const rail=$('rail48'),vv=window.visualViewport;
+  if(!rail){deckInput63=null;return}
+  if(vv&&Math.abs(vv.scale-1)>.01)return;
+  const field=document.activeElement;
+  if(field?.matches('input,textarea,select')&&!field.closest('.fixedValues58')){deckInput63=null;return}
+  const h=vv?.height||innerHeight;
+  if(field?.matches('.fixedValues58 input')&&(!session.shrunk||h<session.height-90))return;
+  if(document.querySelector('dialog[open]')||state.zoomPhoto||focus.open)return;
+  measureAppViewport();
+  if(Math.abs(window.scrollY)>0.5)window.scrollTo({top:0,behavior:'instant'});
+  const root=$('app');
+  if(root.scrollTop)root.scrollTop=0;
+  queueCenter59();
+  if(!field?.matches('.fixedValues58 input')&&h>=session.height-90)deckInput63=null;
+ },180);
+}
+document.addEventListener('focusin',e=>{
+ if(!e.target.matches('.fixedValues58 input'))return;
+ clearTimeout(restoreTimer63);
+ const height=window.visualViewport?.height||innerHeight;
+ const baseline=Math.max(height,appViewport?.height||0,deckInput63?.height||0);
+ deckInput63={height:baseline,shrunk:height<baseline-90};
+});
+document.addEventListener('focusout',e=>{if(e.target.matches('.fixedValues58 input'))restoreDeck63()});
+function deckResize63(){
+ if(!deckInput63)return;
+ if((window.visualViewport?.height||innerHeight)<deckInput63.height-90)deckInput63.shrunk=true;
+ restoreDeck63();
+}
+window.addEventListener('resize',deckResize63,{passive:true});
+window.visualViewport?.addEventListener('resize',deckResize63,{passive:true});
+window.visualViewport?.addEventListener('scroll',deckResize63,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleAppViewport()});
 function renderBody(root,html,overlay){
  const dock=root.querySelector(':scope > .dock');
@@ -1857,7 +1948,7 @@ case 'muscleRoles':{
  render();break}
 case 'primaryOnly':state.primaryOnly=!state.primaryOnly;render();break;
 case 'statsPrimary':state.statsPrimary=!state.statsPrimary;renderStatsFilter();break;
-case 'loadRow':case 'loadDays':case 'loadGear':case 'loadMin':case 'loadMax':volumeAction(a,id);break;
+case 'loadView63':case 'loadRow':case 'loadDays':case 'loadGear':case 'loadMin':case 'loadMax':volumeAction(a,id);break;
 case 'statsFold':{
  const panel=el.dataset.panel;
  if(panel!=='overview'&&panel!=='load')break;
