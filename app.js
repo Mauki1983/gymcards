@@ -944,7 +944,100 @@ function refreshRecord48(){
  b.disabled=!d||!!done;b.innerHTML=done?'✓':'<i></i>'
 }
 function position48(index,total){return uiText('Übung ','Exercise ')+(index+1)+uiText(' von ',' of ')+total}
+function center59(smooth=true){
+ const list=document.querySelector('.page48:not([inert]) .list48'),row=list?.querySelector('.choice48.chosen');
+ if(!row)return;
+ const box=list.getBoundingClientRect(),r=row.getBoundingClientRect(),vv=window.visualViewport;
+ const top=Math.max(box.top,vv?.offsetTop||0),bottom=Math.min(box.bottom,vv?vv.offsetTop+vv.height:innerHeight);
+ if(bottom<=top)return;
+ const target=Math.max(0,Math.min(list.scrollHeight-list.clientHeight,list.scrollTop+(r.top+r.bottom-top-bottom)/2));
+ if(Math.abs(target-list.scrollTop)>1)list.scrollTo({top:target,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
+}
+let centerTimer59;
+function queueCenter59(){
+ if(!document.getElementById('rail48'))return;
+ clearTimeout(centerTimer59);centerTimer59=setTimeout(()=>center59(),145);
+}
+window.visualViewport?.addEventListener('resize',queueCenter59);
+window.visualViewport?.addEventListener('scroll',queueCenter59);
+window.addEventListener('resize',queueCenter59);
+for(const event of ['focusin','input','change','click'])document.addEventListener(event,e=>{
+ if(e.target.closest?.('.fixedValues58,.valuePickerMenu'))queueCenter59()
+},true);
+function bindEditor59(fixed){
+ fixed.querySelectorAll('.edit48,.deckSetRows48').forEach(box=>box.addEventListener('scroll',positionValuePicker,{passive:true}));
+ const rows=fixed.querySelector('.deckSetRows48');
+ if(!rows||rows.children.length<=9)return;
+ const holder=document.createElement('div');holder.className='setArrows59';
+ fixed.querySelector('.focusActions').append(holder);
+ const buttons=[-1,1].map(dir=>{
+  const b=document.createElement('button');b.type='button';
+  b.setAttribute('aria-label',dir<0?uiText('Vorherige Sätze','Previous sets'):uiText('Weitere Sätze','More sets'));
+  b.innerHTML='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(dir<0?'M5 13l5-5 5 5':'M5 7l5 5 5-5')+'"/></svg>';
+  b.onclick=()=>rows.scrollBy({top:dir*(rows.children[3].offsetTop-rows.children[0].offsetTop),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  holder.append(b);return b
+ });
+ const update=()=>{buttons[0].hidden=rows.scrollTop<1;buttons[1].hidden=rows.scrollTop+rows.clientHeight>=rows.scrollHeight-1};
+ rows.addEventListener('scroll',update,{passive:true});update();requestAnimationFrame(update);
+}
+function gestures59(rail,pages,current,update){
+ let drag=null,anim=0,ignoreUntil=0;
+ const limit=n=>Math.min(pages.length-1,Math.max(0,n));
+ function go(target){
+  cancelAnimationFrame(anim);
+  const x=rail.scrollLeft,end=limit(target)*rail.clientWidth,start=performance.now();
+  function frame(now){
+   if(!rail.isConnected)return;
+   const p=Math.min(1,(now-start)/210);
+   rail.scrollLeft=x+(end-x)*(1-(1-p)**3);
+   if(p<1)anim=requestAnimationFrame(frame);else{anim=0;update()}
+  }
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){rail.scrollLeft=end;anim=0;update()}else anim=requestAnimationFrame(frame)
+ }
+ rail.turn59=dir=>{if(!anim&&!drag)go(current()+dir)};
+ rail.addEventListener('touchstart',e=>{
+  closeValuePicker();
+  if(e.touches.length!==1){if(drag)go(drag.origin);drag=null;return}
+  cancelAnimationFrame(anim);anim=0;update();
+  const t=e.touches[0];drag={x:t.clientX,y:t.clientY,start:performance.now(),origin:current(),active:false};
+ },{passive:true});
+ rail.addEventListener('touchmove',e=>{
+  if(!drag||e.touches.length!==1)return;
+  const t=e.touches[0],dx=drag.x-t.clientX,dy=drag.y-t.clientY;
+  if(!drag.active){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
+   if(Math.abs(dy)>=Math.abs(dx)){go(drag.origin);drag=null;return}
+   drag.active=true
+  }
+  if(e.cancelable)e.preventDefault();
+  const w=rail.clientWidth;
+  rail.scrollLeft=drag.origin*w+Math.max(-w,Math.min(w,dx))
+ },{passive:false});
+ function finish(e){
+  if(!drag)return;
+  const d=drag;drag=null;
+  if(!d.active){if(Math.abs(rail.scrollLeft-d.origin*rail.clientWidth)>1)go(d.origin);return}
+  ignoreUntil=performance.now()+320;
+  const dx=d.x-(e.changedTouches[0]?.clientX??d.x);
+  const advance=e.type==='touchend'&&(Math.abs(dx)>rail.clientWidth*.22||(Math.abs(dx)>30&&performance.now()-d.start<260));
+  go(d.origin+(advance?Math.sign(dx):0))
+ }
+ rail.addEventListener('touchend',finish,{passive:true});rail.addEventListener('touchcancel',finish,{passive:true});
+ rail.addEventListener('click',e=>{if(performance.now()<ignoreUntil){e.stopPropagation();e.preventDefault()}},true);
+ let wheelUntil=0;
+ rail.addEventListener('wheel',e=>{
+  if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+  e.preventDefault();const now=performance.now();if(now>wheelUntil)rail.turn59(Math.sign(e.deltaX));wheelUntil=now+180;
+ },{passive:false});
+ let width=rail.clientWidth;
+ if(typeof ResizeObserver==='function'){
+  const observer=new ResizeObserver(()=>{if(width!==rail.clientWidth){width=rail.clientWidth;cancelAnimationFrame(anim);anim=0;drag=null;rail.scrollLeft=current()*width}});
+  observer.observe(rail);rail.clean59=()=>observer.disconnect();
+ }
+}
+
 function keepScroll48(){
+ $('rail48')?.clean59?.();
  const page=document.querySelector('.page48:not([inert])');
  if(page)deck48.offset={id:+page.dataset.id,list:page.querySelector('.list48').scrollTop,editor:document.querySelector('.fixedValues58 .edit48')?.scrollTop||0,sets:document.querySelector('.fixedValues58 .deckSetRows48')?.scrollTop||0,chosen:deck48.chosen};
  else if(!focus.active)deck48.offset=null;
@@ -961,7 +1054,7 @@ function mountDeck48(){
   list.scrollTop=z.offset.list;
   if(edit&&z.offset.chosen===z.chosen){edit.scrollTop=z.offset.editor;const sets=edit.querySelector('.deckSetRows48');if(sets)sets.scrollTop=z.offset.sets||0;}
  }
- rail.nextElementSibling.querySelectorAll('.edit48,.deckSetRows48').forEach(box=>box.addEventListener('scroll',positionValuePicker,{passive:true}));
+ bindEditor59(rail.nextElementSibling);requestAnimationFrame(()=>center59());
  const update=()=>{
   if(!rail.isConnected||!rail.clientWidth)return;
   const i=Math.max(0,Math.min(pages.length-1,Math.round(rail.scrollLeft/rail.clientWidth)));
@@ -979,7 +1072,7 @@ function mountDeck48(){
   const fixed=rail.nextElementSibling,selected=device(z.chosen);
   fixed.innerHTML=selected?editor48(selected):'';
   installValuePickers(fixed);
-  fixed.querySelectorAll('.edit48,.deckSetRows48').forEach(box=>box.addEventListener('scroll',positionValuePicker,{passive:true}));
+  bindEditor59(fixed);requestAnimationFrame(()=>center59());
   count.textContent=position48(+page.dataset.index,steps.length);
   steps.forEach((s,j)=>s.classList.toggle('current',j===+page.dataset.index));
   prev.disabled=i===0;next.disabled=i===pages.length-1;refreshSwapButton();
@@ -987,7 +1080,7 @@ function mountDeck48(){
  };
  rail.addEventListener('scroll',update,{passive:true});
  rail.addEventListener('scrollend',update);
- rail.addEventListener('touchstart',closeValuePicker,{passive:true});
+ gestures59(rail,pages,()=>index,update);
 }
 function afterRecorded48(d){
  noteRecording();
@@ -1429,7 +1522,7 @@ ${globalSets58&&unitSwitch(uiText("Einzelne Sätze erfassen","Record individual 
 ${unitSwitch("Simple Mode",uiText("Aus","Off"),uiText("Ein","On"),simpleMode(),"simpleSwitch")}
 ${unitSwitch("Smart Training",uiText("Aus","Off"),uiText("Ein","On"),smart().on,"smartSwitch",simpleMode())}
 ${unitSwitch(uiText("Nebenmuskeln","Secondary muscles"),uiText("Aus","Off"),uiText("Ein","On"),!!db.muscleRoles,"muscleRoles")}
-</div><div class="panel"><button class="btn secondary full" data-action="compress58">${uiText('Fotos verkleinern','Compress photos')}</button><button class="btn danger full" style="margin-top:10px" data-action="reset58">${uiText('Trainingsaufzeichnungen zurücksetzen','Reset workout history')}</button></div>`;
+</div><div class="panel"><button class="btn danger full" data-action="reset58">${uiText('Trainingsaufzeichnungen zurücksetzen','Reset workout history')}</button></div>`;
 let settingsReturn='home';
 
 // Quick selection is independent of training storage and never records a workout.
@@ -1697,8 +1790,7 @@ case 'sets58':editSets58(device(id));break;case 'reset58':reset58();break;case '
 case 'mode48':switchTraining(id);break;
 case 'pick48':if(device(id)?.card===deck48.current){
  deck48.chosen=id;render();
- const list=document.querySelector('.page48:not([inert]) .list48'),row=list?.querySelector('.chosen');
- if(row){const r=row.getBoundingClientRect(),box=list.getBoundingClientRect();list.scrollTop+=r.top<box.top?r.top-box.top:Math.max(0,r.bottom-box.bottom)}
+ center59();
 }break;
 case 'swapFocus':openSwapDialog(id);break;
 case 'swapExercise':openSwapDialog();break;
@@ -1708,7 +1800,7 @@ case 'turn48':{if(deck48.peek){
  const next=deck48.visible[deck48.visible.indexOf(deck48.current)+id];
  if(next!=null){deck48.peek=null;deck48.current=next;deck48.chosen=null;render()}
  break
-}const rail=$('rail48');if(rail)rail.scrollBy({left:id*rail.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});break}
+}const rail=$('rail48');rail?.turn59?.(id);break}
 case 'record48':if(deck48.chosen&&device(deck48.chosen)?.card===deck48.current)action('focusRecord',{dataset:{id:deck48.chosen}});break;
 case 'metric48':deck48.metrics[id]=!deck48.metrics[id];render();break;
 case 'focusGroupToggle':if(focus.expanded.has(id))focus.expanded.delete(id);else focus.expanded.add(id);render();break;
@@ -1810,7 +1902,7 @@ case 'editCard':{state.openLog=null;const c=card(state.cardId);state.editing=tru
 case 'openCard':state.cardOrigin=state.tab==='log'?'log':null;state.cardId=id;state.openLog=null;show('card');break;
 case 'draftTag':if(el.dataset.key==='muscles'){cycleMuscle(state.cardDraft,name);render();break}state.cardDraft[el.dataset.key]=toggle(state.cardDraft[el.dataset.key],name);render();break;
 case 'saveCard':{state.cardDraft.name=($('cardName')?.value||'').trim();if(!state.cardDraft.name){state.notice='Bitte einen Übungsnamen eingeben.';render();break}if(state.editing){const c=card(state.cardId);Object.assign(c,state.cardDraft);for(const p of db.plans){const o=db.orders[p]||[];db.orders[p]=c.plans.includes(p)?o.includes(c.id)?o:[...o,c.id]:o.filter(x=>x!==c.id)}}else{const c={id:newItemId(true),...state.cardDraft};db.cards.push(c);state.cardId=c.id;for(const p of c.plans)(db.orders[p]??=[]).push(c.id)}save();state.screen='card';render();restoreScroll();break}
-case 'newDevice':state.openLog=null;state.editing=false;state.deviceDraft={name:nextVariant58(),studio:defaultStudio(),photo:null,unit:defaultUnit(),sets:defaultSets()};show('deviceForm');break;
+case 'newDevice':state.openLog=null;state.editing=false;state.deviceDraft={name:nextVariant58(),setOverride58:false,studio:defaultStudio(),photo:null,unit:defaultUnit(),sets:defaultSets()};show('deviceForm');break;
 case 'editDevice':{state.openLog=null;const d=device(id);state.deviceId=id;state.editing=true;state.deviceDraft={name:d.name,studio:d.studio,photo:d.photo,unit:unitOf(d)};show('deviceForm');break}
 case 'saveDevice':{const n=($('deviceName')?.value||'').trim(),s=$('deviceStudio')?.value;if(!n){state.notice='Bitte einen Variantennamen eingeben.';render();break}if(state.editing)Object.assign(device(state.deviceId),{...state.deviceDraft,name:n,studio:s});else db.devices.push({id:newItemId(false),card:state.cardId,...state.deviceDraft,name:n,studio:s,notes:'',history:[]});save();state.screen='card';render();restoreScroll();break}
 case 'moveDevice':{const a=db.devices,i=a.findIndex(d=>d.id===id);if(i<0)break;const peers=a.map((d,k)=>({d,k})).filter(x=>x.d.card===a[i].card&&x.d.studio===a[i].studio),pos=peers.findIndex(x=>x.d.id===id),j=pos+delta;if(j>=0&&j<peers.length){[a[i],a[peers[j].k]]=[a[peers[j].k],a[i]];save();render()}break}
