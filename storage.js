@@ -29,6 +29,6 @@ async function start58(){
   }
  }
  if(typeof BroadcastChannel!=='undefined')channel58=new BroadcastChannel(vault58);
- const app=document.createElement('script');app.src='app.js?v=3.0.61';app.onerror=()=>{document.getElementById('app').textContent='GymCards konnte die App-Datei nicht laden. Bitte Internetverbindung und Update prüfen. Website-Daten nicht löschen.'};document.body.append(app);
+ const app=document.createElement('script');app.src='app.js?v=3.0.62';app.onerror=()=>{document.getElementById('app').textContent='GymCards konnte die App-Datei nicht laden. Bitte Internetverbindung und Update prüfen. Website-Daten nicht löschen.'};document.body.append(app);
 }
 start58().catch(e=>{document.getElementById('app').textContent='Lokale Datenbank nicht verfügbar. Bitte im normalen Browser öffnen und Website-Speicher erlauben.';storageError58(e)});
