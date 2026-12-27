@@ -915,8 +915,9 @@ function training48(groups,done,head,regular){
  const pages=visible.map((id,i)=>deckPage48(id,groups.get(id),i)).join('');
   const arrow=(next,off)=>`<button data-action="turn48" data-id="${next?1:-1}" ${off?'disabled':''} aria-label="${next?uiText('Weiter','Next'):uiText('Zurück','Back')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${next?'M9 5l7 7-7 7':'M15 5l-7 7 7 7'}"/></svg></button>`;
  const selected=device(z.chosen);
+ const reserveRows61=Math.max(1,...visible.flatMap(id=>groups.get(id)||[]).map(d=>multi(d)?Math.min(3,setsOf(d)):1));
  const recorded=selected&&focusRecorded(selected.history.find(h=>h.date===today()),focusValues(selected),selected);
- return head()+`<div class="bar48">${bar}</div></div>`+(ids.length?`<div class="deckSurface"><div id="rail48">${pages||'<div class="empty dayEmpty">'+uiText('Keine offenen Übungen für diesen Filter.','No open exercises for this filter.')+'</div>'}</div><div class="fixedValues58">${pages&&selected?editor48(selected):''}</div></div><div class="controls48"><button class="jump48 stackLaunch" data-action="stackList" aria-haspopup="dialog" aria-label="${uiText('Übungsliste','Exercise list')}"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>${arrow(false,pos<=0)}${simpleMode()?'':`<button id="record48" data-action="record48" aria-label="${uiText('Aufzeichnen','Record')}" ${!selected||recorded?'disabled':''}>${recorded?'✓':'<i></i>'}</button>`}${arrow(true,pos>=visible.length-1)}<button class="jump48 swapLaunch" data-action="swapExercise" aria-haspopup="dialog" aria-label="${uiText('Alternative Übung','Alternative exercise')}" ${alternativesFor(z.current,ids,done).length?'':'disabled'}>${swapGlyph}</button></div>`:'<div class="deckSurface">'+uiText('<div class="empty">Keine passenden Übungen.</div>','<div class="empty">No matching exercises.</div>')+'</div>')+'</div>'
+ return head()+`<div class="bar48">${bar}</div></div>`+(ids.length?`<div class="deckSurface"><div id="rail48">${pages||'<div class="empty dayEmpty">'+uiText('Keine offenen Übungen für diesen Filter.','No open exercises for this filter.')+'</div>'}</div><div class="fixedValues58" style="--reserveRows61:${reserveRows61}">${pages?editor48(selected):''}</div></div><div class="controls48"><button class="jump48 stackLaunch" data-action="stackList" aria-haspopup="dialog" aria-label="${uiText('Übungsliste','Exercise list')}"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>${arrow(false,pos<=0)}${simpleMode()?'':`<button id="record48" data-action="record48" aria-label="${uiText('Aufzeichnen','Record')}" ${!selected||recorded?'disabled':''}>${recorded?'✓':'<i></i>'}</button>`}${arrow(true,pos>=visible.length-1)}<button class="jump48 swapLaunch" data-action="swapExercise" aria-haspopup="dialog" aria-label="${uiText('Alternative Übung','Alternative exercise')}" ${alternativesFor(z.current,ids,done).length?'':'disabled'}>${swapGlyph}</button></div>`:'<div class="deckSurface">'+uiText('<div class="empty">Keine passenden Übungen.</div>','<div class="empty">No matching exercises.</div>')+'</div>')+'</div>'
 }
 function noteMarker(d){return String(d.notes??'').trim()?' noted':''}
 function deckPage48(id,variants,index){
@@ -930,9 +931,13 @@ function deckPage48(id,variants,index){
   return `<div class="choice48 ${selected===d?'chosen':''}"><button class="hit48" data-action="pick48" data-id="${d.id}" aria-pressed="${selected===d}" aria-label="${attr(d.name)}"></button>${thumb(d.photo,false,false,true)}<div class="desc48"><b>${esc(d.name)}</b><small>${esc(studioLabel(d.studio))}</small>${h?'<div class="status focusCompleted">'+completedLabel(d,h)+'</div>':''}${gain?'<div class="status">↗ '+esc(gain)+'</div>':''}</div>
  <div class="tools48"><button class="iconBtn" data-action="focusHistory" data-id="${d.id}" aria-label="${uiText('Historie','History')}">${glyph('history')}</button><button class="iconBtn${noteMarker(d)}" data-action="focusNotes" data-id="${d.id}" aria-label="${uiText('Notizen','Notes')}">${glyph('notes')}</button></div></div>`
  }).join('');
- return `<section class="page48" data-id="${id}" data-index="${index}" ${active?'':'inert'}><div class="frame58"><div class="list48"><div class="exercise48">${thumb(c.photo,false,true)}<div><strong>${esc(c.name)}</strong><div class="tags">${tags(c)}</div></div></div><div class="variantTitle48">${uiText('Varianten','Variants')}</div>${choices}</div></div></section>`
+ return `<section class="page48" data-id="${id}" data-index="${index}" ${active?'':'inert'}><div class="frame58"><div class="list48"><div class="exercise48">${thumb(c.photo,false,true)}<div><strong>${esc(c.name)}</strong><div class="tags">${tags(c)}</div></div></div><div class="variantTitle48">${uiText('Varianten','Variants')}</div><div class="variants61">${choices}</div></div></div></section>`
 }
 function editor48(d){
+ if(!d){
+  const blank=label=>`<label>${label}<span class="valuePickerField"><input class="field" disabled placeholder="–" aria-label="${label}"><span class="valuePickerArrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M3 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></span></label>`;
+  return `<div class="panel focusEntry edit48 noChoice61"><div class="set48"><span class="choose61">${uiText('Variante auswählen','Select variant')}</span><span class="setsControl">– ${uiText('Sätze','sets')}</span></div><div class="focusControls">${blank(uiText('Gewicht','Weight')+' (kg)')}${blank(uiText('Wdh.','Reps'))}<div class="focusActions"><button type="button" disabled role="switch" aria-checked="false">${uiText('Steigerung vormerken','Increase next time')}<span class="focusTrack"><i></i></span></button></div></div></div>`;
+ }
  const v=focusValues(d);
  const field=(k,label)=>`<label>${label}<input class="field" type="number" inputmode="${k==='weight'?'decimal':'numeric'}" step="${k==='weight'?'any':'1'}" min="${k==='weight'?0:1}" data-focus-id="${d.id}" data-focus-value="${k}" value="${attr(v[k])}"></label>`;
  return `<div class="panel focusEntry edit48"><div class="set48">${setsControl(d)}</div><div class="focusControls ${multi(d)?'perSetFocus':''}">${multi(d)?rowFields(d,'focus',undefined,true):field('weight',uiText('Gewicht','Weight')+' ('+unitOf(d)+')')+field('reps',uiText('Wdh.','Reps'))}<div class="focusActions"><button data-action="toggleNextPlanned" data-id="${d.id}" role="switch" aria-checked="${!!d.plannedNext}">${uiText('Steigerung vormerken','Increase next time')}<span class="focusTrack ${d.plannedNext?'on':''}"><i></i></span></button></div></div>${state.noticeDeviceId===d.id?'<div class="small muted">'+esc(translateNotice(state.notice))+'</div>':''}</div>`
@@ -945,12 +950,13 @@ function refreshRecord48(){
 }
 function position48(index,total){return uiText('Übung ','Exercise ')+(index+1)+uiText(' von ',' of ')+total}
 function center59(smooth=true){
- const list=document.querySelector('.page48:not([inert]) .list48'),row=list?.querySelector('.choice48.chosen');
+ const list=document.querySelector('.page48:not([inert]) .variants61'),row=list?.querySelector('.choice48.chosen');
  if(!row)return;
  const box=list.getBoundingClientRect(),r=row.getBoundingClientRect(),vv=window.visualViewport;
  const top=Math.max(box.top,vv?.offsetTop||0),bottom=Math.min(box.bottom,vv?vv.offsetTop+vv.height:innerHeight);
  if(bottom<=top)return;
- const target=Math.max(0,Math.min(list.scrollHeight-list.clientHeight,list.scrollTop+(r.top+r.bottom-top-bottom)/2));
+ const delta=r.height>bottom-top?r.top-top:(r.top+r.bottom-top-bottom)/2;
+ const target=Math.max(0,Math.min(list.scrollHeight-list.clientHeight,list.scrollTop+delta));
  if(Math.abs(target-list.scrollTop)>1)list.scrollTo({top:target,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
 }
 let centerTimer59;
@@ -1054,7 +1060,7 @@ function keepScroll48(){
  $('rail48')?.clean60?.();
  document.querySelector('.fixedValues58')?.cleanEditor60?.();
  const page=document.querySelector('.page48:not([inert])');
- if(page)deck48.offset={id:+page.dataset.id,list:page.querySelector('.list48').scrollTop,editor:document.querySelector('.fixedValues58 .edit48')?.scrollTop||0,sets:document.querySelector('.fixedValues58 .deckSetRows48')?.scrollTop||0,chosen:deck48.chosen};
+ if(page)deck48.offset={id:+page.dataset.id,list:page.querySelector('.variants61').scrollTop,editor:document.querySelector('.fixedValues58 .edit48')?.scrollTop||0,sets:document.querySelector('.fixedValues58 .deckSetRows48')?.scrollTop||0,chosen:deck48.chosen};
  else if(!focus.active)deck48.offset=null;
 }
 function mountDeck48(){
@@ -1064,7 +1070,7 @@ function mountDeck48(){
  let index=pages.findIndex(p=>+p.dataset.id===z.current);
  if(index<0)return;
  const range=deckRange60(rail,pages,index);
- const page=pages[index],list=page.querySelector('.list48'),edit=document.querySelector('.fixedValues58 .edit48');
+ const page=pages[index],list=page.querySelector('.variants61'),edit=document.querySelector('.fixedValues58 .edit48');
  if(list&&z.offset?.id===z.current){
   list.scrollTop=z.offset.list;
   if(edit&&z.offset.chosen===z.chosen){edit.scrollTop=z.offset.editor;const sets=edit.querySelector('.deckSetRows48');if(sets)sets.scrollTop=z.offset.sets||0;}
@@ -1086,7 +1092,7 @@ function mountDeck48(){
   if(z.peek&&z.current!==z.peek.id){z.peek=null;render();return}
   const fixed=rail.nextElementSibling,selected=device(z.chosen);
   fixed.cleanEditor60?.();
-  fixed.innerHTML=selected?editor48(selected):'';
+  fixed.innerHTML=editor48(selected);
   installValuePickers(fixed);
   bindEditor60(fixed);requestAnimationFrame(()=>center59());
   count.textContent=position48(+page.dataset.index,steps.length);
