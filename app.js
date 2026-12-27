@@ -748,8 +748,9 @@ function volumeConfig(){
  return {min,max:Number.isInteger(x.max)&&x.max>min&&x.max<=99?x.max:Math.max(20,min+1),days:x.days===0&&volumeDate63(x.from)&&volumeDate63(x.to)&&x.from<=x.to&&x.to<=today()?0:[7,14,28].includes(x.days)?x.days:14,
  sum:x.sum===true,from:x.from,to:x.to};
 }
+function loadWithoutTarget65(v){return v.sum&&![7,14].includes(v.days)}
 function volumeAction(a,n){
- if(a==='loadGear')state.loadEdit=!state.loadEdit;
+ if(a==='loadGear'){if(!loadWithoutTarget65(volumeConfig()))state.loadEdit=!state.loadEdit;}
  else if(a==='loadRow')state.loadDetail=state.loadDetail===db.muscles[n]?null:db.muscles[n];
  else{
   const v=volumeConfig(),old=db.volumeSettings;
@@ -761,6 +762,8 @@ function volumeAction(a,n){
    }
    v.days=n;
   }
+  if(a==='loadMin'&&loadWithoutTarget65(v))return;
+  if(a==='loadMax'&&loadWithoutTarget65(v))return;
   if(a==='loadMin')v.min=Math.max(0,Math.min(v.max-1,v.min+n));
   if(a==='loadMax')v.max=Math.min(99,Math.max(v.min+1,v.max+n));
   db.volumeSettings=v;
@@ -798,13 +801,19 @@ function statsHeading(panel,title,subtitle,controls){
 }
 function loadUI(){
  const t=uiText,v63=volumeConfig(),range=volumeRange63(v63),loadDays=range.length,sum=v63.sum;
- const loadEdit=state.loadEdit,detailIndex=db.muscles.indexOf(state.loadDetail),totals=volumeRows(loadDays,range.end);
+ const noTarget=loadWithoutTarget65(v63),loadEdit=!noTarget&&state.loadEdit,detailIndex=db.muscles.indexOf(state.loadDetail),totals=volumeRows(loadDays,range.end);
  const fmt63=n=>String(n).replace('.',language==='de'?',':'.');
  const countLabel=n=>sum?fmt63(n)+' '+t(n===1?'Satz':'Sätze',n===1?'set':'sets'):setCountLabel(Math.ceil(n));
 
- const loSets=sum?Math.ceil(v63.min*loadDays/7):v63.min,hiSets=sum?Math.max(loSets,Math.floor(v63.max*loadDays/7)):v63.max;
+ const loSets=noTarget?null:sum?Math.ceil(v63.min*loadDays/7):v63.min,hiSets=noTarget?null:sum?Math.max(loSets,Math.floor(v63.max*loadDays/7)):v63.max;
  const avg=totals.map(rows=>{const n=rows.reduce((s,x)=>s+x[1],0);return sum?n:Math.ceil(n*7/loadDays)});
- const max=5*Math.ceil(Math.max(hiSets+4,...avg)/5),pct=v=>100*v/max+'%';
+ const peak=Math.max(0,...avg);
+ // No extrapolation of weekly training targets in a custom total.
+ // Choose a readable axis from the actually recorded values.
+ const rough=Math.max(1,peak/5),power=10**Math.floor(Math.log10(rough));
+ const niceStep=([1,2,2.5,5,10].find(n=>n*power>=rough)||10)*power;
+ const max=noTarget?(peak?Math.ceil(peak/niceStep)*niceStep:5):5*Math.ceil(Math.max(hiSets+4,...avg)/5);
+ const tickStep=noTarget?(peak?niceStep:1):5*Math.ceil(max/30),pct=v=>100*v/max+'%';
  const dayText=loadDays+t(loadDays===1?' Tag':' Tage',loadDays===1?' day':' days');
  const custom=![7,14].includes(v63.days);
  const switch63=(action,id,active,label,name)=>'<button type="button" data-action="'+action+'" data-id="'+id+'" aria-pressed="'+active+'" aria-label="'+name+'">'+label+'</button>';
@@ -812,21 +821,23 @@ function loadUI(){
  const dates63=custom?`<div class="loadDates63"><input type="date" id="loadFrom63" aria-label="${t('Von','From')}" value="${range.start}" max="${today()}"><span>–</span><input type="date" id="loadTo63" aria-label="${t('Bis','To')}" value="${range.end}" max="${today()}"></div><div id="loadError63" role="alert" hidden>${t('Bitte einen gültigen Zeitraum bis heute wählen.','Choose a valid date range ending today or earlier.')}</div>`:'';
 const step=(key,label,num)=>'<span>'+label+'</span>'+[-1,1].map(n=>(n===1?'<b>'+num+'</b>':'')+'<button data-action="load'+key+'" data-id="'+n+'" aria-label="'+label+' '+(n>0?'+1':'−1')+'">'+(n>0?'+':'−')+'</button>').join('');
 const order=avg.map((_,i)=>i);
- if(state.loadSort)order.sort((a,b)=>state.loadSort===1?avg[b]-avg[a]:avg[a]-avg[b]);
- const sortNames=[t('Individuell','Custom'),t('Höchste zuerst','Highest first'),t('Niedrigste zuerst','Lowest first')];
- const target=avg.filter(n=>n>=loSets&&n<=hiSets).length;
+ const alpha65=(a,b)=>categoryLabel(db.muscles[a],'muscles').localeCompare(categoryLabel(db.muscles[b],'muscles'),language==='en'?'en':'de',{sensitivity:'base'});
+ order.sort((a,b)=>(state.loadSort===1?avg[b]-avg[a]:state.loadSort===2?avg[a]-avg[b]:0)||alpha65(a,b));
+ const sortNames=[t('A–Z','A–Z'),t('Höchste zuerst','Highest first'),t('Niedrigste zuerst','Lowest first')];
+ const sortIcon=state.loadSort===0?'<span class="loadAZ65" aria-hidden="true">A–Z</span>':'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(state.loadSort===1?'<path d="M7 4v16m-4-4 4 4 4-4M14 5h7m-7 6h5m-5 6h3"/>':'<path d="M7 20V4m-4 4 4-4 4 4M14 5h3m-3 6h5m-5 6h7"/>')+'</svg>';
+ const target=noTarget?0:avg.filter(n=>n>=loSets&&n<=hiSets).length;
  const summary=target+t(' von ',' of ')+avg.length+t(' im Zielbereich · ',' in range · ')+loadDays+t(' Tage',' days');
- const subtitle=statsView.load?(sum?t('Sätze gesamt','Total sets'):t('Ø Sätze pro Woche','Avg. sets per week'))+' · '+dayText+(state.loadSort?' · '+sortNames[state.loadSort]:''):summary;
- const controls=`<button class="focusRound ${state.loadSort?'selected':''}" data-action="loadSort" aria-label="${t('Sortierung','Order')}: ${sortNames[state.loadSort]}. ${t('Wechseln zu','Switch to')} ${sortNames[(state.loadSort+1)%3]}">${sortGlyph()}</button><button class="focusRound ${loadEdit?'selected':''}" data-action="loadGear" aria-expanded="${loadEdit}" aria-label="${t('Grenzen einstellen','Adjust range')}">${glyph('settings')}</button>`;
+ const subtitle=statsView.load||noTarget?(sum?t('Sätze gesamt','Total sets'):t('Ø Sätze pro Woche','Avg. sets per week'))+' · '+dayText:summary;
+ const controls=`<button class="focusRound ${state.loadSort?'selected':''}" data-action="loadSort" aria-label="${t('Sortierung','Order')}: ${sortNames[state.loadSort]}. ${t('Wechseln zu','Switch to')} ${sortNames[(state.loadSort+1)%3]}">${sortIcon}</button><button class="focusRound ${loadEdit?'selected':''}" data-action="loadGear" ${noTarget?'disabled':''} aria-expanded="${loadEdit}" aria-label="${noTarget?t('Kein Zielbereich für individuelle Summe','No target for custom total'):t('Grenzen einstellen','Adjust range')}">${glyph('settings')}</button>`;
  const start='<section class="panel statsPanel load">'+statsHeading('load',t('Muskelgruppenbelastung','Muscle group volume'),subtitle,controls);
  if(!statsView.load)return start+'</section>';
  return start+
 (loadEdit?'<div class="small muted">'+t('Zielbereich pro Woche','Weekly target range')+'</div><div class="limits">'+step('Min','Min.',v63.min)+'<i></i>'+step('Max','Max.',v63.max)+'</div>':'')+
 mode63+dates63+
-'<div class="loadAxis"><span></span><div>'+Array.from({length:Math.floor(max/(5*Math.ceil(max/30)))+1},(_,i)=>{const tick=i*5*Math.ceil(max/30);return '<small style="left:'+pct(tick)+'">'+tick+'</small>'}).join('')+'</div></div>'+
-(!avg.length?'<div class="small muted">'+t('Noch keine Muskelgruppen','No muscle groups yet')+'</div>':'')+order.map(i=>{const v=avg[i];return '<button class="loadRow" data-action="loadRow" data-id="'+i+'" aria-expanded="'+(detailIndex===i)+'"><span>'+esc(categoryLabel(db.muscles[i],'muscles'))+'</span><span class="loadPlot"><i style="left:'+pct(loSets)+';width:'+pct(hiSets-loSets)+'"></i><b style="width:'+pct(v)+';background:var(--'+(v<loSets?'low':v>hiSets?'high':'lime')+')"></b></span><strong>'+fmt63(v)+'</strong></button>'+
+'<div class="loadAxis"><span></span><div>'+Array.from({length:(noTarget?Math.round(max/tickStep):Math.floor(max/tickStep))+1},(_,i)=>{const tick=i*tickStep;return '<small style="left:'+pct(tick)+'">'+fmt63(tick)+'</small>'}).join('')+'</div></div>'+
+(!avg.length?'<div class="small muted">'+t('Noch keine Muskelgruppen','No muscle groups yet')+'</div>':'')+order.map(i=>{const v=avg[i];return '<button class="loadRow" data-action="loadRow" data-id="'+i+'" aria-expanded="'+(detailIndex===i)+'"><span>'+esc(categoryLabel(db.muscles[i],'muscles'))+'</span><span class="loadPlot">'+(noTarget?'':'<i style="left:'+pct(loSets)+';width:'+pct(hiSets-loSets)+'"></i>')+'<b style="width:'+pct(v)+';background:var(--'+(noTarget?'lime':v<loSets?'low':v>hiSets?'high':'lime')+')"></b></span><strong>'+fmt63(v)+'</strong></button>'+
 (detailIndex===i?'<div class="loadDetail">'+(totals[i].length?totals[i].map(([name,num])=>'<div><span>'+esc(name)+'</span><b>'+countLabel(num)+'</b></div>').join('')+'<div>'+t('Gesamt in ','Total in ')+loadDays+t(loadDays===1?' Tag':' Tagen',loadDays===1?' day':' days')+'<b>'+countLabel(totals[i].reduce((s,r)=>s+r[1],0))+'</b></div>':t('Keine Sätze im Zeitraum','No sets in this period'))+'</div>':'')}).join('')+
-'<div class="loadLegend"><span>'+t('Unter ','Below ')+loSets+'</span><span>'+loSets+'–'+hiSets+'</span><span>'+t('Über ','Above ')+hiSets+'</span></div></section>'
+(noTarget?'':'<div class="loadLegend"><span>'+t('Unter ','Below ')+loSets+'</span><span>'+loSets+'–'+hiSets+'</span><span>'+t('Über ','Above ')+hiSets+'</span></div>')+'</section>'
 }
 
 const filterTag=(k,t)=>k+':'+t;
@@ -980,9 +991,9 @@ function editor48(d){
  const field=(k,label)=>`<label>${label}<input class="field" type="number" inputmode="${k==='weight'?'decimal':'numeric'}" step="${k==='weight'?'any':'1'}" min="${k==='weight'?0:1}" data-focus-id="${d.id}" data-focus-value="${k}" value="${attr(v[k])}"></label>`;
  return `<div class="panel focusEntry edit48" style="--editorRows62:${multi(d)?Math.min(3,setsOf(d)):1}"><div class="set48">${setsControl(d)}</div><div class="focusControls ${multi(d)?'perSetFocus':''}">${multi(d)?rowFields(d,'focus',undefined,true):field('weight',uiText('Gewicht','Weight')+' ('+unitOf(d)+')')+field('reps',uiText('Wdh.','Reps'))}<div class="focusActions"><button data-action="toggleNextPlanned" data-id="${d.id}" role="switch" aria-checked="${!!d.plannedNext}">${uiText('Steigerung vormerken','Increase next time')}<span class="focusTrack ${d.plannedNext?'on':''}"><i></i></span></button></div></div>${state.noticeDeviceId===d.id?'<div class="small muted">'+esc(translateNotice(state.notice))+'</div>':''}</div>`
 }
-function refreshRecord48(){
+function refreshRecord48(chosen=deck48.chosen){
  const b=$('record48');if(!b)return;
- const d=device(deck48.chosen);
+ const d=device(chosen);
  const done=d&&focusRecorded(d.history.find(h=>h.date===today()),focusValues(d),d);
  b.disabled=!d||!!done;b.innerHTML=done?'✓':'<i></i>'
 }
@@ -1073,8 +1084,14 @@ function deckRange60(rail,pages,initial){
  }
  function index(){return Math.max(start,Math.min(end,start+Math.round(rail.scrollLeft/rail.clientWidth)))}
  show(initial);
- return {index,bind(current,update){
+ return {index,bind(current,preview,commit){
   const nativeEnd='onscrollend' in rail;
+  // Follow the midpoint visually, without rebasing or committing the
+  // exercise until the native snap has really settled.
+  function follow(){
+   if(dead||!rail.isConnected||!rail.clientWidth)return;
+   preview(index(),Math.abs(rail.scrollLeft-(current()-start)*rail.clientWidth)>1);
+  }
   function settle(){
    clearTimeout(timer);
    if(dead||touching||!rail.isConnected||!rail.clientWidth)return;
@@ -1083,13 +1100,13 @@ function deckRange60(rail,pages,initial){
     if(!nativeEnd){rail.scrollTo({left,behavior:reduced()?'instant':'smooth'});schedule()}
     return
    }
-   if(target!==current()){
-    update();
-    if(rail.isConnected)show(current())
-   }
+   follow();
+   const changed=target!==current();
+   commit(target);
+   if(changed&&rail.isConnected)show(current());
   }
-  function schedule(){clearTimeout(timer);if(!nativeEnd&&!touching)timer=setTimeout(settle,180)}
-  rail.addEventListener('scroll',schedule,{passive:true});
+  function schedule(){clearTimeout(timer);if(!touching)timer=setTimeout(settle,180)}
+  rail.addEventListener('scroll',()=>{follow();schedule()},{passive:true});
   rail.addEventListener('scrollend',settle,{passive:true});
   rail.addEventListener('touchstart',()=>{touching=true;clearTimeout(timer);closeValuePicker()},{passive:true});
   function touchEnd(e){if(e.touches.length)return;touching=false;schedule()}
@@ -1100,7 +1117,7 @@ function deckRange60(rail,pages,initial){
    rail.scrollTo({left:(target-start)*rail.clientWidth,behavior:reduced()?'instant':'smooth'});schedule()
   };
   let width=rail.clientWidth;
-  const resize=()=>{if(width!==rail.clientWidth){width=rail.clientWidth;show(current())}};
+  const resize=()=>{if(width!==rail.clientWidth){width=rail.clientWidth;show(current());preview(current(),false)}};
   if(typeof ResizeObserver==='function'){observer=new ResizeObserver(resize);observer.observe(rail)}else window.addEventListener('resize',resize);
   rail.clean60=()=>{dead=true;for(const clean of scrollbars.values())clean();scrollbars.clear();clearTimeout(timer);observer?.disconnect();window.removeEventListener('resize',resize)};
  }}
@@ -1126,31 +1143,58 @@ function mountDeck48(){
   if(edit&&z.offset.chosen===z.chosen){edit.scrollTop=z.offset.editor;const sets=edit.querySelector('.deckSetRows48');if(sets)sets.scrollTop=z.offset.sets||0;}
  }
  bindEditor60(rail.nextElementSibling);requestAnimationFrame(()=>center59());
- const update=()=>{
+ let displayed=index,locked=false;
+ const editorOffsets=new Map();
+ const fixed=rail.nextElementSibling,controls=fixed.parentElement.nextElementSibling;
+ const selectedId=i=>Number(pages[i].querySelector('.chosen .hit48')?.dataset.id)||null;
+ const lock=moving=>{
+  if(locked===moving)return;
+  locked=moving;
+  // No input or recording against a transient preview. The selected card
+  // and its stored values have not changed yet.
+  fixed.inert=moving;controls.inert=moving;
+  rail.dataset.swiping64=moving?'true':'false';
+ };
+ const preview=(i,moving)=>{
   if(!rail.isConnected||!rail.clientWidth)return;
-  const i=range.index();
-  if(i===index)return;
+  lock(moving);
+  if(i===displayed)return;
   closeValuePicker();
+  if(fixed.contains(document.activeElement))document.activeElement.blur();
+  editorOffsets.set(displayed,{chosen:selectedId(displayed),edit:fixed.querySelector('.edit48')?.scrollTop||0,sets:fixed.querySelector('.deckSetRows48')?.scrollTop||0});
+  displayed=i;
+  const page=pages[i],chosen=selectedId(i),selected=device(chosen);
+  fixed.cleanEditor60?.();
+  fixed.innerHTML=editor48(selected);
+  installValuePickers(fixed);
+  bindEditor60(fixed);
+  const old=editorOffsets.get(i);
+  if(old&&old.chosen===chosen){
+   const edit=fixed.querySelector('.edit48'),sets=fixed.querySelector('.deckSetRows48');
+   if(edit)edit.scrollTop=old.edit;
+   if(sets)sets.scrollTop=old.sets;
+  }
+  count.textContent=position48(+page.dataset.index,steps.length);
+  steps.forEach((s,j)=>s.classList.toggle('current',j===+page.dataset.index));
+  prev.disabled=i===0;next.disabled=i===pages.length-1;
+  refreshSwapButton(+page.dataset.id);
+  refreshRecord48(chosen);
+ };
+ const commit=i=>{
+  preview(i,false);
+  editorOffsets.clear();
+  if(i===index)return;
   const old=pages[index],page=pages[i];index=i;
   old.inert=true;page.inert=false;
   if(old.querySelectorAll('.choice48').length>1){
    old.querySelector('.chosen')?.classList.remove('chosen');
    old.querySelector('[aria-pressed=true].hit48')?.setAttribute('aria-pressed','false');
-
   }
-  z.current=+page.dataset.id;z.chosen=Number(page.querySelector('.chosen .hit48')?.dataset.id)||null;
+  z.current=+page.dataset.id;z.chosen=selectedId(i);
   if(z.peek&&z.current!==z.peek.id){z.peek=null;render();return}
-  const fixed=rail.nextElementSibling,selected=device(z.chosen);
-  fixed.cleanEditor60?.();
-  fixed.innerHTML=editor48(selected);
-  installValuePickers(fixed);
-  bindEditor60(fixed);requestAnimationFrame(()=>center59());
-  count.textContent=position48(+page.dataset.index,steps.length);
-  steps.forEach((s,j)=>s.classList.toggle('current',j===+page.dataset.index));
-  prev.disabled=i===0;next.disabled=i===pages.length-1;refreshSwapButton();
-  refreshRecord48()
+  requestAnimationFrame(()=>center59());
  };
- range.bind(()=>index,update);
+ range.bind(()=>index,preview,commit);
 }
 function afterRecorded48(d){
  noteRecording();
@@ -1239,9 +1283,9 @@ function replaceForTraining(id,target){
  deck48.current=target;deck48.chosen=null;deck48.peek=null;deck48.offset=null;
  focus.expanded.delete(id);
 }
-function refreshSwapButton(){
+function refreshSwapButton(current=deck48.current){
  const b=document.querySelector('[data-action="swapExercise"]');
- if(b)b.disabled=!alternativesFor(deck48.current,deck48.order).length;
+ if(b)b.disabled=!alternativesFor(current,deck48.order).length;
 }
 function openSwapDialog(id=deck48.current){
  const choices=alternativesFor(id,deck48.order);
@@ -1651,7 +1695,7 @@ function measureAppViewport(){
  const editing=!!document.activeElement?.matches?.('#app input:not([type=file]):not([type=range]):not([type=checkbox]):not([type=radio]),#app textarea,#app select');
  // iOS's keyboard can shrink and pan the visual viewport temporarily. Don't
  // move the navigation above it or change the full-page minimum height.
- if(editing&&appViewport&&Math.abs(width-appViewport.width)<2&&appViewport.height-height>120)return;
+ if(appViewport&&Math.abs(width-appViewport.width)<2&&appViewport.height-height>120&&(editing||deckKeyboardGuard64(width,height)))return;
  if(appViewport?.width===width&&appViewport.height===height&&appViewport.bottom===bottom)return;
  appViewport={height,bottom,width};
  root.style.setProperty('--app-viewport-height',height+'px');
@@ -1669,46 +1713,82 @@ window.addEventListener('pageshow',scheduleAppViewport);
 window.visualViewport?.addEventListener('resize',scheduleAppViewport,{passive:true});
 window.visualViewport?.addEventListener('scroll',scheduleAppViewport,{passive:true});
 document.addEventListener('focusout',scheduleAppViewport);
-// The OS may leave the document panned after dismissing the number keyboard.
-let deckInput63=null,restoreTimer63=0;
-function restoreDeck63(){
- const session=deckInput63;
- if(!session)return;
- clearTimeout(restoreTimer63);
- restoreTimer63=setTimeout(()=>{
-  if(session!==deckInput63)return;
-  const rail=$('rail48'),vv=window.visualViewport;
-  if(!rail){deckInput63=null;return}
-  if(vv&&Math.abs(vv.scale-1)>.01)return;
-  const field=document.activeElement;
-  if(field?.matches('input,textarea,select')&&!field.closest('.fixedValues58')){deckInput63=null;return}
-  const h=vv?.height||innerHeight;
-  if(field?.matches('.fixedValues58 input')&&(!session.shrunk||h<session.height-90))return;
-  if(document.querySelector('dialog[open]')||state.zoomPhoto||focus.open)return;
-  measureAppViewport();
-  if(Math.abs(window.scrollY)>0.5)window.scrollTo({top:0,behavior:'instant'});
-  const root=$('app');
-  if(root.scrollTop)root.scrollTop=0;
-  queueCenter59();
-  if(!field?.matches('.fixedValues58 input')&&h>=session.height-90)deckInput63=null;
- },180);
+// Preserve the full card-layout height throughout native keyboard transitions.
+let deckInput64=null,deckRestore64=0,deckHeight64=null;
+function deckField64(el){return !!el?.matches?.('.fixedValues58 input:not(:disabled)')}
+function deckMetrics64(){
+ const vv=window.visualViewport;
+ return {height:vv?.height||innerHeight,width:document.documentElement.clientWidth,offset:vv?.offsetTop||0,scale:vv?.scale||1};
 }
-document.addEventListener('focusin',e=>{
- if(!e.target.matches('.fixedValues58 input'))return;
- clearTimeout(restoreTimer63);
- const height=window.visualViewport?.height||innerHeight;
- const baseline=Math.max(height,appViewport?.height||0,deckInput63?.height||0);
- deckInput63={height:baseline,shrunk:height<baseline-90};
-});
-document.addEventListener('focusout',e=>{if(e.target.matches('.fixedValues58 input'))restoreDeck63()});
-function deckResize63(){
- if(!deckInput63)return;
- if((window.visualViewport?.height||innerHeight)<deckInput63.height-90)deckInput63.shrunk=true;
- restoreDeck63();
+function deckKeyboardGuard64(width,height){
+ return !!(deckHeight64&&$('rail48')&&Math.abs(width-deckHeight64.width)<2&&height<deckHeight64.visualHeight-120);
 }
-window.addEventListener('resize',deckResize63,{passive:true});
-window.visualViewport?.addEventListener('resize',deckResize63,{passive:true});
-window.visualViewport?.addEventListener('scroll',deckResize63,{passive:true});
+function clearDeck64(){
+ clearTimeout(deckRestore64);deckInput64=null;deckHeight64=null;
+ document.documentElement.style.removeProperty('--deck-edit-height64');
+}
+function beginDeck64(){
+ if(!$('rail48'))return;
+ const m=deckMetrics64(),root=$('app');
+ if(deckHeight64&&Math.abs(m.width-deckHeight64.width)>=2)clearDeck64();
+ if(!deckHeight64){
+  const height=Math.round(root.getBoundingClientRect().height);
+  deckHeight64={height,width:m.width,visualHeight:m.height};
+  document.documentElement.style.setProperty('--deck-edit-height64',height+'px');
+ }
+ if(!deckInput64)deckInput64={shrunk:false,recovered:false,until:performance.now()+1800};
+ deckInput64.until=performance.now()+1800;
+ deckInput64.recovered=false;
+}
+function restoreDeck64(){
+ if(!deckHeight64)return;
+ clearTimeout(deckRestore64);
+ const m=deckMetrics64(),root=$('app'),rail=$('rail48');
+ if(!rail||Math.abs(m.width-deckHeight64.width)>=2){clearDeck64();return}
+ if(Math.abs(m.scale-1)>.01)return;
+ const active=deckField64(document.activeElement);
+ const keyboard=m.height<deckHeight64.visualHeight-120;
+ if(keyboard&&deckInput64){deckInput64.shrunk=true;deckInput64.recovered=false}
+ const recovered=!!deckInput64?.shrunk&&!keyboard;
+ if(recovered){deckInput64.shrunk=false;deckInput64.recovered=true}
+ // A focusout may precede the final keyboard resize, or the native Done
+ // button may dismiss the keyboard without dispatching focusout at all.
+ if(!keyboard&&(!active||deckInput64?.recovered)){
+  if(!document.querySelector('dialog[open]')&&!state.zoomPhoto&&!focus.open){
+   const panned=Math.abs(window.scrollY)>0.5||Math.abs(window.scrollX)>0.5||root.scrollTop>0;
+   if(panned)window.scrollTo({top:0,left:0,behavior:'instant'});
+   if(root.scrollTop)root.scrollTop=0;
+   if(document.scrollingElement?.scrollTop)document.scrollingElement.scrollTop=0;
+   if(panned||recovered)queueCenter59();
+  }
+ }
+ // Release the height only once the viewport has genuinely recovered.
+ // A stale iOS dynamic viewport must not shrink the card after focusout.
+ const until=deckInput64?.until||0;
+ if(!keyboard&&!active&&performance.now()>=until&&Math.abs(m.offset)<2){
+  const baseline=deckHeight64.height;
+  const full=document.documentElement;
+  full.style.removeProperty('--deck-edit-height64');
+  if(root.getBoundingClientRect().height>=baseline-2){clearDeck64();return}
+  full.style.setProperty('--deck-edit-height64',baseline+'px');
+ }
+ if(performance.now()<until)deckRestore64=setTimeout(restoreDeck64,100);
+}
+function deckEvent64(){
+ if(!deckHeight64)return;
+ if(deckInput64)deckInput64.until=performance.now()+1800;
+ restoreDeck64();
+}
+document.addEventListener('pointerdown',e=>{if(deckField64(e.target))beginDeck64()},true);
+document.addEventListener('focusin',e=>{if(deckField64(e.target)){beginDeck64();restoreDeck64()}});
+document.addEventListener('focusout',e=>{if(deckField64(e.target)){if(deckInput64)deckInput64.until=performance.now()+2200;clearTimeout(deckRestore64);deckRestore64=setTimeout(restoreDeck64,70)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&deckField64(e.target)){e.preventDefault();e.target.blur()}});
+window.addEventListener('resize',deckEvent64,{passive:true});
+window.visualViewport?.addEventListener('resize',deckEvent64,{passive:true});
+window.visualViewport?.addEventListener('scroll',deckEvent64,{passive:true});
+window.addEventListener('scroll',()=>{if(deckHeight64&&(!deckField64(document.activeElement)||deckInput64?.recovered))deckEvent64()},{passive:true});
+window.addEventListener('orientationchange',clearDeck64);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)deckEvent64()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleAppViewport()});
 function renderBody(root,html,overlay){
  const dock=root.querySelector(':scope > .dock');
@@ -1739,7 +1819,7 @@ function render(resetScroll=false){
    focus.active=false;state.tab='all';state.screen='home';state.category=null;previousList=null
   }
  }
- keepScroll48();displayDay=today();photoSlots.length=0;closeValuePicker();const previousY=resetScroll===true?0:window.scrollY;const root=$('app');root.classList.toggle('simpleMode',simpleMode());const portrait=$('portraitNotice');if(portrait)portrait.textContent=uiText('Bitte drehe dein Gerät ins Hochformat.','Please rotate your device to portrait mode.');let content='';if(state.screen.startsWith('smart'))content=smartPane();else if(state.screen==='home'&&inSmart())content=smartList();else if(focus.active&&state.screen==='focus')content=focusList();else if(state.screen==='home')content=state.tab==='log'?logbookUI():state.tab!=='all'&&!state.category?categoryList():exerciseList();else if(state.screen==='settings')content=settingsUI();else if(state.screen==='guide')content=guideUI();else if(state.screen==='assign')content=assignUI();else if(state.screen==='archive')content=archiveUI();else if(state.screen==='past')content=pastUI();else if(state.screen==='studios')content=studiosUI();else if(state.screen==='card')content=cardUI();else if(state.screen==='cardForm')content=cardForm();else if(state.screen==='deviceForm')content=deviceForm();else if(state.screen==='history')content=historyUI();else if(state.screen==='notes')content=notesUI();else if(state.screen==='logPlan')content=logPlanUI();else if(state.screen==='stats')content=statsPageUI();renderBody(root,`<div class="stickyHeader">`+header()+(focus.active?'<div class="navDivider"></div>':menuUI()+'<div class="navDivider"></div>')+`</div>`+pageBackBar()+(state.notice&&!state.noticeDeviceId?`<div class="notice">${esc(translateNotice(state.notice))} <button class="iconBtn" data-action="clearNotice">×</button></div>`:'')+content,modal());if(state.screen==='archive')searchArchive();mountPhotos(root);mountDeck48();if(theme==='pink')root.querySelectorAll('img[alt="GymCards Kettlebell-Logo"]').forEach(img=>img.src='icon-pink.png');installValuePickers(root);fitSetNumbers();updatePhotoOverlay();const headerEl=root.querySelector('.stickyHeader');headerResize?.disconnect();if(headerEl){measureMainHeader(headerEl);headerResize?.observe(headerEl)}if(!resetScroll||window.scrollY!==0||window.scrollX)window.scrollTo(0,previousY);updateCompactCardName();if(state.screen==='stats'&&state.statsAutoScroll){const sc=$('statsScroll');if(sc){const w=isoWeekInfo(new Date());const key=state.statsMode==='month'?today().slice(0,7):state.statsMode==='year'?today().slice(0,4):w.year+'-'+w.week;const bar=[...sc.querySelectorAll('.statsBar')].find(x=>x.dataset.key===key);if(bar)sc.scrollLeft=Math.max(0,bar.offsetLeft-sc.offsetLeft-sc.clientWidth/2+bar.clientWidth/2)}state.statsAutoScroll=false}}
+ keepScroll48();displayDay=today();photoSlots.length=0;closeValuePicker();const previousY=resetScroll===true?0:window.scrollY;const root=$('app');root.classList.toggle('simpleMode',simpleMode());const portrait=$('portraitNotice');if(portrait)portrait.textContent=uiText('Bitte drehe dein Gerät ins Hochformat.','Please rotate your device to portrait mode.');let content='';if(state.screen.startsWith('smart'))content=smartPane();else if(state.screen==='home'&&inSmart())content=smartList();else if(focus.active&&state.screen==='focus')content=focusList();else if(state.screen==='home')content=state.tab==='log'?logbookUI():state.tab!=='all'&&!state.category?categoryList():exerciseList();else if(state.screen==='settings')content=settingsUI();else if(state.screen==='guide')content=guideUI();else if(state.screen==='assign')content=assignUI();else if(state.screen==='archive')content=archiveUI();else if(state.screen==='past')content=pastUI();else if(state.screen==='studios')content=studiosUI();else if(state.screen==='card')content=cardUI();else if(state.screen==='cardForm')content=cardForm();else if(state.screen==='deviceForm')content=deviceForm();else if(state.screen==='history')content=historyUI();else if(state.screen==='notes')content=notesUI();else if(state.screen==='logPlan')content=logPlanUI();else if(state.screen==='stats')content=statsPageUI();renderBody(root,`<div class="stickyHeader">`+header()+(focus.active?'<div class="navDivider"></div>':menuUI()+'<div class="navDivider"></div>')+`</div>`+pageBackBar()+(state.notice&&!state.noticeDeviceId?`<div class="notice">${esc(translateNotice(state.notice))} <button class="iconBtn" data-action="clearNotice">×</button></div>`:'')+content,modal());if(state.screen==='archive')searchArchive();mountPhotos(root);if(!$('rail48')&&deckHeight64)clearDeck64();mountDeck48();if(theme==='pink')root.querySelectorAll('img[alt="GymCards Kettlebell-Logo"]').forEach(img=>img.src='icon-pink.png');installValuePickers(root);fitSetNumbers();updatePhotoOverlay();const headerEl=root.querySelector('.stickyHeader');headerResize?.disconnect();if(headerEl){measureMainHeader(headerEl);headerResize?.observe(headerEl)}if(!resetScroll||window.scrollY!==0||window.scrollX)window.scrollTo(0,previousY);updateCompactCardName();if(state.screen==='stats'&&state.statsAutoScroll){const sc=$('statsScroll');if(sc){const w=isoWeekInfo(new Date());const key=state.statsMode==='month'?today().slice(0,7):state.statsMode==='year'?today().slice(0,4):w.year+'-'+w.week;const bar=[...sc.querySelectorAll('.statsBar')].find(x=>x.dataset.key===key);if(bar)sc.scrollLeft=Math.max(0,bar.offsetLeft-sc.offsetLeft-sc.clientWidth/2+bar.clientWidth/2)}state.statsAutoScroll=false}}
 function updateCompactCardName(){const summary=document.querySelector('.cardDetailSummary'),head=document.querySelector('.stickyHeader'),name=document.querySelector('.compactCardName');if(summary&&head&&name)name.classList.toggle('visible',summary.getBoundingClientRect().bottom<=head.getBoundingClientRect().bottom+3)}
 window.addEventListener('scroll',updateCompactCardName,{passive:true});window.addEventListener('resize',updateCompactCardName);
 const scrollMemory=new Map();const viewKey=()=>[state.screen,state.tab,state.category||'',state.screen==='home'?'':state.cardId||'', ['history','notes','deviceForm'].includes(state.screen)?state.deviceId||'':''].join('|');
@@ -1794,6 +1874,7 @@ function inputBounds(field){
 }
 function revealInput(field){
  if(!field?.isConnected)return;
+ if(deckField64(field)&&deckHeight64&&!deckKeyboardGuard64(deckMetrics64().width,deckMetrics64().height))return;
  const {top,bottom}=inputBounds(field),rect=field.getBoundingClientRect();
  if(!(bottom>top))return;
  let delta=0;
@@ -2075,7 +2156,7 @@ function syncInputs(){syncLogPlan();if($('cardName')&&state.cardDraft)state.card
  const add=document.querySelector('.studioEditor .categoryAddInside');
  if(add){const valid=studioCanSave();add.disabled=!valid;add.classList.toggle('selected',valid)}
 }}
-$('app').addEventListener('click',e=>{const el=e.target.closest('[data-action]');if(!el)return;syncInputs();action(el.dataset.action,el)});
+$('app').addEventListener('click',e=>{const el=e.target.closest('[data-action]');if(!el)return;if($('rail48')?.dataset.swiping64==='true'&&el.closest('.page48,.fixedValues58,.controls48'))return;syncInputs();action(el.dataset.action,el)});
 function applySetSelection(el){const n=Number(el.value);if(!validSets(n)||n>9)return false;if(el.id==='defaultSets'){const old=db.defaultSets;db.defaultSets=n;if(!save()){db.defaultSets=old;return false}return true}if(el.dataset.setsDevice){const d=device(el.dataset.setsDevice);if(!d)return false;const old=d.sets;d.sets=n;if(!save()){d.sets=old;return false}return true}return false}
 $('app').addEventListener('change',e=>{commitSimpleField(e.target);if(e.target.id==='switch48'){switchTraining(+e.target.value);return}if(e.target.id!=='defaultSets'&&!e.target.dataset.setsDevice)return;updateSetsField(e.target);refreshRecord48()});
 $('app').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.zoomable')){e.preventDefault();e.target.click()}});

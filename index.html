@@ -1122,4 +1122,9 @@ html[data-theme=pink] .loadSwitch63 button[aria-pressed=true]{color:white}
 .loadDates63 span{color:var(--muted)}
 #loadError63{font-size:12px;color:var(--danger);margin-bottom:10px}
 @media(max-width:355px){.loadSwitch63{gap:4px}.loadSwitch63 button{padding:0 2px}.loadSwitch63 .loadMode63{width:68px}}
-</style></head><body><main id="app"><div id="startup58" style="padding:24px">GymCards wird geladen …</div></main><script>setTimeout(()=>{const msg=document.getElementById("startup58");if(msg)msg.textContent="GymCards konnte nicht starten. Bitte online neu öffnen. Website-Daten nicht löschen."},12000)</script><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.63" defer></script><script src="anleitung.js?v=3.0.63" defer></script><script src="storage.js?v=3.0.63" defer></script></body></html>
+/* V64: card height is pinned during keyboard input and native dismissal. */
+#app:has(#rail48){height:max(100dvh,var(--deck-edit-height64,0px))}
+html.iosInstalled63 #app:has(#rail48){height:max(100lvh,var(--deck-edit-height64,0px))}
+.fixedValues58 .valuePickerField>.field:focus{outline:none;box-shadow:inset 0 0 0 2px var(--lime)}
+.loadAZ65{font-size:11px;font-weight:700;letter-spacing:-.25px;line-height:1}
+</style></head><body><main id="app"><div id="startup58" style="padding:24px">GymCards wird geladen …</div></main><script>setTimeout(()=>{const msg=document.getElementById("startup58");if(msg)msg.textContent="GymCards konnte nicht starten. Bitte online neu öffnen. Website-Daten nicht löschen."},12000)</script><div id="portraitNotice" role="status"></div><div id="photoOverlay" hidden></div><input id="importFile" class="fileInput" type="file" accept="application/json,.json"><input id="photoFile" class="fileInput" type="file" accept="image/*"><script src="i18n.js?v=3.0.65" defer></script><script src="anleitung.js?v=3.0.65" defer></script><script src="storage.js?v=3.0.65" defer></script></body></html>
