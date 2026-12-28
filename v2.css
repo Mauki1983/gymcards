@@ -97,3 +97,7 @@ header.focusHeader .v2apply{width:44px;padding:0;border-radius:50%!important}
 .logPeriod.month{font-size:15px;color:inherit;padding-left:17px;font-weight:600}
 .logPeriod small{margin-left:auto;font-size:13px;font-weight:400;color:var(--muted)}
 .logPeriod svg{color:var(--accent-ink)}
+html.choosingV2,html.choosingV2 body{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
+html.choosingV2 *,#v2logo *,#v2fan *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#v2fan{z-index:2147483646;-webkit-tap-highlight-color:transparent}
+#v2logo{-webkit-user-select:none;-webkit-tap-highlight-color:transparent}

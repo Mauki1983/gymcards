@@ -1972,29 +1972,91 @@ function openFanV2(){
  fanV2.innerHTML='<i class="arm" style="--angle:44deg"></i><i class="arm" style="--angle:-44deg"></i><span class="hub">'+iconV2(current)+'</span>'+[-1,1].map(dir=>{
  const n=dir===current?0:dir;
  return `<button data-dir="${dir}" data-pick="${n}" style="--dx:${dir*Math.min(87,innerWidth*.235)}px"><b>${iconV2(n)}</b><small>${n?'Trainingsmodus':'Bearbeitungsmodus'}</small><strong>${n===1?'Karten':n?'Stapel':'Standard'}</strong></button>`}).join('');
- void fanV2.offsetWidth;fanV2.classList.add('open')
+ lockFanV2(true);void fanV2.offsetWidth;fanV2.classList.add('open')
 }
-function closeFanV2(){fanV2.classList.remove('open')}
+let gestureV2=null,timerV2,ignoreFanClickUntil=0;
+function lockFanV2(on){
+ document.documentElement.classList.toggle('choosingV2',on)
+}
+function closeFanV2(){
+ clearTimeout(timerV2);gestureV2=null;
+ fanV2.classList.remove('open');lockFanV2(false)
+}
 function pickV2(n){closeFanV2();searchV2=false;switchTraining(n)}
-let gestureV2,timerV2;
-document.addEventListener('pointerdown',e=>{
- const l=e.target.closest('#v2logo');if(!l||l.disabled)return;
- l.setPointerCapture(e.pointerId);gestureV2={x:e.clientX,y:e.clientY,id:e.pointerId};
- timerV2=setTimeout(openFanV2,180)
-});
-document.addEventListener('pointermove',e=>{
- const g=gestureV2;if(!g||e.pointerId!==g.id)return;
- const x=e.clientX-g.x,y=e.clientY-g.y;
- if(Math.hypot(x,y)>10&&!fanV2.classList.contains('open')){clearTimeout(timerV2);openFanV2()}
- g.choice=y>20&&Math.abs(x)>19?Math.sign(x):0;
- fanV2.querySelectorAll('button').forEach(b=>b.classList.toggle('hot',+b.dataset.dir===g.choice))
-});
-document.addEventListener('pointerup',e=>{
- const g=gestureV2;if(!g||g.id!==e.pointerId)return;clearTimeout(timerV2);gestureV2=null;
- if(g.choice)pickV2(g.choice===modeV2()?0:g.choice);else if(!fanV2.classList.contains('open'))openFanV2()
-});
-document.addEventListener('pointercancel',()=>{clearTimeout(timerV2);gestureV2=null;closeFanV2()});
-fanV2.onclick=e=>{const b=e.target.closest('button');if(b)pickV2(+b.dataset.pick);else closeFanV2()};
+function tapModeV2(){if(modeV2())pickV2(0);else openFanV2()}
+function stopFanEvent(e){
+ if(e.cancelable)e.preventDefault();
+ e.stopImmediatePropagation()
+}
+function fanTargetV2(e){
+ // Use the final target positions even during the opening animation.
+ const x=e.clientX-innerWidth/2,y=e.clientY-parseFloat(fanV2.style.getPropertyValue('--y'))-51;
+ let hit=null;
+ for(const b of fanV2.querySelectorAll('button')){
+  const dx=x-parseFloat(b.style.getPropertyValue('--dx'));
+  const inside=Math.hypot(dx,y-30.5)<=42||(y>=60&&y<=b.offsetHeight+6&&Math.abs(dx)<=b.offsetWidth/2);
+  b.classList.toggle('hot',inside);
+  if(inside)hit=b
+ }
+ return hit
+}
+function trackFanV2(e){
+ const g=gestureV2;
+ if(!g.held&&Math.hypot(e.clientX-g.x,e.clientY-g.y)>10){
+  clearTimeout(timerV2);g.held=true;openFanV2()
+ }
+ return g.held?fanTargetV2(e):null
+}
+window.addEventListener('pointerdown',e=>{
+ if(gestureV2){stopFanEvent(e);return}
+ ignoreFanClickUntil=0;
+ if(fanV2.classList.contains('open'))return;
+ const logo=e.target.closest('#v2logo');
+ if(!logo||logo.disabled||!focusAvailable()||!e.isPrimary||e.button!==0)return;
+ stopFanEvent(e);closeValuePicker();
+ const g=gestureV2={x:e.clientX,y:e.clientY,id:e.pointerId,held:false};
+ lockFanV2(true);
+ try{logo.setPointerCapture(e.pointerId)}catch{}
+ timerV2=setTimeout(()=>{if(gestureV2===g){g.held=true;openFanV2()}},200)
+},true);
+window.addEventListener('pointermove',e=>{
+ if(!gestureV2)return;
+ stopFanEvent(e);
+ if(e.pointerId===gestureV2.id)trackFanV2(e)
+},true);
+window.addEventListener('pointerup',e=>{
+ const g=gestureV2;if(!g)return;
+ stopFanEvent(e);if(g.id!==e.pointerId)return;
+ clearTimeout(timerV2);
+ const hit=trackFanV2(e);
+ gestureV2=null;ignoreFanClickUntil=Date.now()+650;
+ if(!g.held)tapModeV2();
+ else if(hit)pickV2(+hit.dataset.pick);
+ else closeFanV2()
+},true);
+function cancelGestureV2(e){
+ if(gestureV2&&e.pointerId===gestureV2.id){ignoreFanClickUntil=Date.now()+650;closeFanV2()}
+}
+window.addEventListener('pointercancel',cancelGestureV2,true);
+window.addEventListener('lostpointercapture',cancelGestureV2,true);
+window.addEventListener('blur',closeFanV2);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)closeFanV2()});
+window.addEventListener('click',e=>{
+ if(gestureV2||Date.now()<ignoreFanClickUntil&&e.detail!==0){stopFanEvent(e);return}
+ if(fanV2.classList.contains('open')){
+  stopFanEvent(e);
+  const b=e.target.closest('#v2fan button');
+  if(b)pickV2(+b.dataset.pick);else closeFanV2();
+ }else if(e.target.closest('#v2logo')&&focusAvailable()){
+  stopFanEvent(e);tapModeV2()
+ }
+},true);
+window.addEventListener('touchmove',e=>{
+ if(gestureV2||fanV2.classList.contains('open'))stopFanEvent(e)
+},{capture:true,passive:false});
+window.addEventListener('contextmenu',e=>{
+ if(gestureV2||e.target.closest('#v2fan,#v2logo'))stopFanEvent(e)
+},true);
 function goV2(){
  if(fanV2.classList.contains('open'))return closeFanV2();
  if(state.confirm)return back();
@@ -2036,7 +2098,7 @@ side.onpointerup=e=>{
  else if(e.timeStamp-g.time<550)goV2()
 };
 side.onlostpointercapture=side.onpointercancel=e=>{const g=releaseV2(e);if(g)placeV2(g.top)};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(fanV2.classList.contains('open'))closeFanV2();else if(searchV2)toggleSearchV2()}if(['Enter',' '].includes(e.key)&&e.target.id==='v2logo')openFanV2();if(e.target===side&&e.key==='Enter')goV2()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(fanV2.classList.contains('open'))closeFanV2();else if(searchV2)toggleSearchV2()}if(e.target===side&&e.key==='Enter')goV2()});
 
 const header=headerV2;
 function render(resetScroll=false){
