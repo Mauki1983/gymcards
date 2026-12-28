@@ -1,5 +1,5 @@
 'use strict';
-const vault58='gymcards-v1-data';
+const vault58='gymcards-preview-designv2';
 let connection58, loaded58, channel58;
 function storageError58(e){
  alert((e?.name==='QuotaExceededError'?'Speicherlimit erreicht. Bitte Backup erstellen und Fotos verkleinern.':'Speichern oder Laden fehlgeschlagen ('+(e?.name||'Datenfehler')+').')+' Änderungen sind möglicherweise nicht gespeichert. Bitte vor dem Schließen ein Backup erstellen.');
