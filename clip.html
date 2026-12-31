@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="base.css?v=3.0.70"><link rel="stylesheet" href="v2.css?v=3.0.70"><style>
+html,body{overflow:hidden!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important}
+html body #app{visibility:visible!important;position:relative!important;height:auto!important;min-height:0!important;display:flow-root!important;margin:0!important;padding:12px!important;width:100%!important}
+#app>.dock,#app .sectionSticky{position:static!important;transform:none!important;padding:0!important;margin:0!important}
+#app .focusList{height:auto!important;min-height:0!important;padding:0!important}
+#app .controls48{padding:3px 0!important}
+#app .panel:last-child,#app .categorySwipe:last-child{margin-bottom:0}
+#app *{animation:none!important;transition:none!important}
+#app .cardDetailNav{padding-bottom:8px!important}
+#app>.deviceTop{background:var(--card);border-radius:16px;padding:10px;display:flex;gap:8px}
+#app>.deviceTop .thumb{width:48px;height:48px}
+#app .mainMenu.compactMenu{position:static;inset:auto;width:auto;transform:none;max-height:none;display:block;margin:0;padding:4px 10px}
+#app .panel{margin:0}
+#app .compactMenu .backupRow{border:0}
+#app #v2fan.open{position:relative;inset:auto;--y:28px;height:202px;background:none;backdrop-filter:none;pointer-events:none}
+#app #v2fan.open button{color:inherit;width:min(136px,46vw)}
+#app #v2fan.open small{font-size:clamp(10px,4vw,12px)}
+#app #v2fan.open .hub svg{width:32px;height:30px}
+#app .trainingSurface{padding:0}
+</style></head><body><main id="app" inert></main><script src="clips.js?v=3.0.70"></script><script>
+const q=new URLSearchParams(location.hash.slice(1)),key=q.get('key'),root=document.documentElement;
+root.dataset.theme=q.get('theme')==='pink'?'pink':'dark';root.dataset.training=(key.endsWith('7')||key.endsWith('stack'))?'yes':'no';root.lang=key.slice(0,2);
+const element=document.querySelector('main');element.innerHTML=clips[key]||'';
+function update(){parent.postMessage({guide:'clip',height:element.offsetHeight},location.origin)}
+new ResizeObserver(update).observe(element);window.onload=update;update()
+</script></body></html>
