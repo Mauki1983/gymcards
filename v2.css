@@ -435,3 +435,4 @@ html .seg72 button{height:26px}
 .legalLinks72{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px}
 .legalLinks72 button{background:none;border:0;color:var(--accent-ink);padding:0 3px;font:inherit;min-height:44px}
 #app .about72{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+html[data-theme=dark] #app .tag.planTag73{background:#515E70;color:#F4F6F9}

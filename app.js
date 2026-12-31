@@ -720,7 +720,7 @@ function logLink(x){
 
 captureSessions();reserveIds();
 const key=()=>state.tab==='muscles'?'muscles':'plans';
-const tags=(c)=>[...c.muscles.map(t=>`<span class="tag muscle ${db.muscleRoles?(isSecondary(c,t)?'roleSecondary':'roleMain'):''}">${esc(categoryLabel(t,'muscles'))}</span>`),...c.plans.map(t=>`<span class="tag">${esc(categoryLabel(t,'plans'))}</span>`)].join('');
+const tags=(c)=>[...c.muscles.map(t=>`<span class="tag muscle ${db.muscleRoles?(isSecondary(c,t)?'roleSecondary':'roleMain'):''}">${esc(categoryLabel(t,'muscles'))}</span>`),...c.plans.map(t=>`<span class="tag planTag73">${esc(categoryLabel(t,'plans'))}</span>`)].join('');
 const placeholderGlyph=variant=>variant?'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 20 V28 H12 Q9 28 9 32 V40 M32 28 V40 M32 28 H52 Q55 28 55 32 V40"/><circle cx="32" cy="13" r="7"/><circle cx="9" cy="48" r="6"/><circle cx="32" cy="48" r="6"/><circle cx="55" cy="48" r="6"/></svg>':'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 25 L18 15 Q16 5 26 5 H38 Q48 5 46 15 L42 25" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><circle cx="32" cy="39" r="22" fill="currentColor"/></svg>';
 // One image per visible occurrence (the same exercise can appear on several days).
 // Keep the source out of HTML parsing, and keep decoded images across list rebuilds.
@@ -1700,6 +1700,7 @@ function assignUI(){
 function photoThumb72(d){
  return thumb(d.photo,false,true,true).replace('<div class="thumb','<div data-variant72="'+d.id+'" '+(d.photo?'':'role="button" tabindex="0" aria-label="'+uiText('Foto hinzufügen','Add photo')+'" ')+'class="thumb')
 }
+const iosVariant73=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function photoMenu72(id){
  const d=device(id);if(!d||!focus.active||state.screen!=='focus'||document.querySelector('dialog[open]'))return;
  const choose=camera=>{
@@ -1714,24 +1715,35 @@ function photoMenu72(id){
   };
   el.click()
  };
- const options=[[uiText('Kamera','Camera'),()=>choose(true)],[uiText('Mediathek','Photo library'),()=>choose(false),'secondary']];
+ if(iosVariant73()&&!d.photo)return choose(false);
+ const options=iosVariant73()?[[uiText('Foto ersetzen','Replace photo'),()=>choose(false)]]:[[uiText('Kamera','Camera'),()=>choose(true)],[uiText('Mediathek','Photo library'),()=>choose(false),'secondary']];
  if(d.photo)options.push([uiText('Foto entfernen','Remove photo'),()=>modal58(uiText('Foto entfernen?','Remove photo?'),'<p>'+esc(variantLabel68(d))+'</p>',[[uiText('Entfernen','Remove'),()=>{d.photo=null;save();render()},'danger']]),'danger']);
- modal58(d.photo?uiText('Foto ersetzen','Replace photo'):uiText('Foto hinzufügen','Add photo'),'<p class="muted">'+esc(variantLabel68(d))+'</p>',options)
+ modal58(iosVariant73()?uiText('Variantenfoto','Variant photo'):d.photo?uiText('Foto ersetzen','Replace photo'):uiText('Foto hinzufügen','Add photo'),'<p class="muted">'+esc(variantLabel68(d))+'</p>',options)
 }
 let hold72=null,block72=0;
 function cancel72(){clearTimeout(hold72?.timer);hold72=null}
 window.addEventListener('pointerdown',e=>{
  cancel72();block72=0;
  const t=e.target.closest('[data-variant72]');if(!t||!e.isPrimary||e.button!==0)return;
+ // Request the native picker on release, within the iOS user gesture.
+ if(iosVariant73()&&!device(+t.dataset.variant72)?.photo){
+  hold72={x:e.clientX,y:e.clientY,id:e.pointerId,target:t,start:performance.now()};return
+ }
  hold72={x:e.clientX,y:e.clientY,id:e.pointerId,timer:setTimeout(()=>{
   cancel72();if(!t.isConnected)return;block72=performance.now()+900;photoMenu72(+t.dataset.variant72)
  },520)}
 },true);
 window.addEventListener('pointermove',e=>{if(hold72&&Math.hypot(e.clientX-hold72.x,e.clientY-hold72.y)>10)cancel72()},true);
-for(const event of ['pointerup','pointercancel','scroll','blur','pagehide'])window.addEventListener(event,cancel72,true);
+window.addEventListener('pointerup',e=>{
+ const h=hold72;if(!h||h.id!==e.pointerId)return;
+ cancel72();
+ if(!h.target?.isConnected||performance.now()-h.start<520||Math.hypot(e.clientX-h.x,e.clientY-h.y)>10)return;
+ photoMenu72(+h.target.dataset.variant72);block72=performance.now()+900
+},true);
+for(const event of ['pointercancel','scroll','blur','pagehide'])window.addEventListener(event,cancel72,true);
 for(const event of ['dragstart','contextmenu'])window.addEventListener(event,e=>{if(e.target.closest('[data-variant72]'))e.preventDefault()},true);
 window.addEventListener('click',e=>{
- if(performance.now()<block72){e.preventDefault();e.stopImmediatePropagation();block72=0;return}
+ if(performance.now()<block72&&!e.target.matches?.('input[type="file"]')){e.preventDefault();e.stopImmediatePropagation();block72=0;return}
  const t=e.target.closest('[data-variant72].photoPlaceholder');
  if(t&&deck48.cards){e.stopImmediatePropagation();action('pick48',{dataset:{id:t.dataset.variant72}})}
 },true);
@@ -2235,7 +2247,7 @@ window.addEventListener('click',e=>{
  if(b){e.stopImmediatePropagation();if(!b.disabled&&(!e.detail||Date.now()>blockB))pickV2(+b.dataset.choice)}
 },true)
 let aboutOrigin72='home';
-const buildAbout72=new URL(document.currentScript?.src||location.href).searchParams.get('v')||'3.0.72';
+const buildAbout72=new URL(document.currentScript?.src||location.href).searchParams.get('v')||'3.0.73';
 function aboutUI72(){
  return `<article class="about72">
  <div class="brand72">${brandMark}<strong>GymCards</strong></div>
@@ -2693,7 +2705,7 @@ function logPlanUI(){
  const count='<div class="small muted allSortStatus">('+n+' '+(n===1?uiText('Übung zugeordnet','exercise assigned'):uiText('Übungen zugeordnet','exercises assigned'))+')</div>';
  return '<div class="sectionSticky smartHead">'+title+field+'<div id="logPlanError" class="small muted" role="status">'+logPlanError()+'</div>'+count+'</div>'+loggedCards(draft.day).map(c=>{
   const on=draft.ids.includes(c.id),v=liveDevices().filter(d=>d.card===c.id).length;
-  return '<button class="panel row smartChoice" data-action="pickLogCard" data-id="'+c.id+'" aria-pressed="'+on+'">'+thumb(c.photo,true)+'<span class="grow"><strong>'+esc(exerciseLabel(c))+'</strong><span class="small muted">'+v+' '+(v===1?uiText('Variante','variant'):uiText('Varianten','variants'))+'</span></span><span class="check assignCheck '+(on?'assigned':'unassigned')+'">'+(on?'✓':'○')+'</span></button>';
+  return '<div class="panel row smartChoice assignRow72">'+thumb(c.photo,true)+'<span class="grow"><strong>'+esc(exerciseLabel(c))+'</strong><span class="small muted">'+v+' '+(v===1?uiText('Variante','variant'):uiText('Varianten','variants'))+'</span></span><button type="button" class="pick72" data-action="pickLogCard" data-id="'+c.id+'" aria-label="'+attr(exerciseLabel(c))+'" aria-pressed="'+on+'">'+mark72(on?1:0)+'</button></div>';
  }).join('');
 }
 function logPlanError(){

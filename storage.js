@@ -45,7 +45,7 @@ async function openState70(){
  let source=existing;
  const fresh=existing===undefined&&legacy===null;
  if(fresh){
-  const res=await fetch('./standardwerte.json?v=3.0.72');
+  const res=await fetch('./standardwerte.json?v=3.0.73');
   if(!res.ok)throw Error('Standardwerte');
   source=await res.json();
   if(source.cards?.length!==4||source.devices?.length!==13||source.devices.some(d=>d.history.length)||source.pastVariants?.length)throw Error('Standardwerte')
@@ -86,6 +86,6 @@ async function start58(){
  connection58=await new Promise((ok,no)=>{request.onsuccess=()=>ok(request.result);request.onerror=()=>no(request.error)});
  loaded58=await openState70();
  if(typeof BroadcastChannel!=='undefined')channel58=new BroadcastChannel(vault58);
- const app=document.createElement('script');app.src='app.js?v=3.0.72';app.onerror=()=>{document.getElementById('app').textContent='GymCards konnte die App-Datei nicht laden. Bitte Internetverbindung und Update prüfen. Website-Daten nicht löschen.'};document.body.append(app);
+ const app=document.createElement('script');app.src='app.js?v=3.0.73';app.onerror=()=>{document.getElementById('app').textContent='GymCards konnte die App-Datei nicht laden. Bitte Internetverbindung und Update prüfen. Website-Daten nicht löschen.'};document.body.append(app);
 }
 start58().catch(e=>{document.getElementById('app').textContent='Daten konnten nicht sicher geladen werden. Bitte Website-Daten nicht löschen. Speicherplatz und Browserzugriff prüfen.';storageError58(e)});

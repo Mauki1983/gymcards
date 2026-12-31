@@ -10,7 +10,7 @@ function showGuide69(first){
  guideFirst69=first;
  if(!guideFrame69){
   guideFrame69=document.createElement('iframe');guideFrame69.id='guide69';
-  guideFrame69.src='guide.html?v=3.0.72';document.body.append(guideFrame69)
+  guideFrame69.src='guide.html?v=3.0.73';document.body.append(guideFrame69)
  }
  guideFrame69.title=uiText('Anleitung','User guide');
  guideFrame69.hidden=false;guideShown69=true;book69.hidden=true;

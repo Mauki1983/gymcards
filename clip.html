@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="base.css?v=3.0.72"><link rel="stylesheet" href="v2.css?v=3.0.72"><style>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="base.css?v=3.0.73"><link rel="stylesheet" href="v2.css?v=3.0.73"><style>
 html,body{overflow:hidden!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important}
 html body #app{visibility:visible!important;position:relative!important;height:auto!important;min-height:0!important;display:flow-root!important;margin:0!important;padding:12px!important;width:100%!important}
 #app>.dock,#app .sectionSticky{position:static!important;transform:none!important;padding:0!important;margin:0!important}
@@ -68,7 +68,7 @@ html[data-example="variant"] #app .variantPanel{margin:0!important;width:100%;bo
  html[data-example="stack"] #app .focusList{zoom:.75}
  html[data-example="stack"] #app .focusRows{padding:10px}
 }
-</style></head><body><main id="app" inert></main><script src="clips.js?v=3.0.72"></script><script>
+</style></head><body><main id="app" inert></main><script src="clips.js?v=3.0.73"></script><script>
 const q=new URLSearchParams(location.hash.slice(1)),key=q.get('key'),root=document.documentElement;
 root.dataset.example=key.slice(2);root.dataset.theme=q.get('theme')==='pink'?'pink':'dark';root.dataset.training=(key.endsWith('7')||key.endsWith('stack'))?'yes':'no';root.lang=key.slice(0,2);
 const element=document.querySelector('main');element.innerHTML=clips[key]||'';
