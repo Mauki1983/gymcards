@@ -1,11 +1,11 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="base.css?v=3.0.70"><link rel="stylesheet" href="v2.css?v=3.0.70"><style>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="base.css?v=3.0.72"><link rel="stylesheet" href="v2.css?v=3.0.72"><style>
 html,body{overflow:hidden!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important}
 html body #app{visibility:visible!important;position:relative!important;height:auto!important;min-height:0!important;display:flow-root!important;margin:0!important;padding:12px!important;width:100%!important}
 #app>.dock,#app .sectionSticky{position:static!important;transform:none!important;padding:0!important;margin:0!important}
 #app .focusList{height:auto!important;min-height:0!important;padding:0!important}
 #app .controls48{padding:3px 0!important}
 #app .panel:last-child,#app .categorySwipe:last-child{margin-bottom:0}
-#app *{animation:none!important;transition:none!important}
+#app *,#app *::before,#app *::after{animation:none!important;transition:none!important}
 #app .cardDetailNav{padding-bottom:8px!important}
 #app>.deviceTop{background:var(--card);border-radius:16px;padding:10px;display:flex;gap:8px}
 #app>.deviceTop .thumb{width:48px;height:48px}
@@ -17,10 +17,65 @@ html body #app{visibility:visible!important;position:relative!important;height:a
 #app #v2fan.open small{font-size:clamp(10px,4vw,12px)}
 #app #v2fan.open .hub svg{width:32px;height:30px}
 #app .trainingSurface{padding:0}
-</style></head><body><main id="app" inert></main><script src="clips.js?v=3.0.70"></script><script>
+#app #v2logo::after{display:none!important}
+#app #v2logo{justify-self:center;flex:none;border-radius:50%!important}
+#app #v2logo>svg{height:31px;width:36px}
+html{ -webkit-text-size-adjust:100% }
+html[data-example="variant"] body #app{padding:0!important}
+html[data-example="variant"] #app .variantPanel{margin:0!important;width:100%;box-sizing:border-box}
+#app .dock{padding-bottom:0!important}
+#app .v2left{min-width:0;max-width:100%}
+#app .v2pill{max-width:100%}
+@media(max-width:305px){
+ html body #app{padding:9px!important}
+ #app .v2pill button{width:37px;min-width:0}
+ #app #v2search{width:78px}
+ #app header.focusHeader .v2add{max-width:100%;min-width:0}
+ #app>.dock .navTop{zoom:.8}
+ #app .controls48 button:not(.jump48):not(#record48){width:42px;height:42px}
+ #app .controls48 #record48{width:50px;height:50px}
+ #app .controls48 .jump48{width:29px;height:29px}
+ #app .smartTile .thumb{width:36px;height:36px;flex-basis:36px}
+ #app .smartTile .smartTitle70{gap:2px}
+ #app .trainingSurface{margin-inline:0!important}
+ #app .statsPanel .statsHead{padding-right:21px}
+ #app .statsPanel .statsHead strong{font-size:13px}
+ #app .focusList .focusRows{margin-inline:0!important}
+
+}
+#app .variantPanel .variantValues{display:flex;flex-direction:column;gap:7px;align-items:flex-start;overflow-wrap:normal}
+#app .variantPanel .variantValues .variantWeight{align-self:start;line-height:1.2}
+@media(max-width:324px){
+ #app .variantPanel .variantBottom{display:grid;grid-template-columns:39% 1fr;gap:5px}
+ #app .variantPanel .variantControlPanel.focusActions{width:auto!important;min-width:0;padding:0 0 0 5px}
+ #app .variantPanel .variantControlPanel.focusActions button{white-space:normal!important;text-align:left;line-height:1.12;gap:2px}
+ #app .variantPanel .deviceName{font-size:14px}
+ #app .variantPanel .variantTitleRow .deviceIcons{gap:0}
+ #app .variantPanel .variantValues .variantWeight{font-size:14px}
+ #app .variantPanel .variantValues .small{font-size:10px}
+ #app .variantPanel .variantValues .status{font-size:10px}
+}
+@media(max-width:270px){
+ #app .variantPanel{padding:10px}
+ #app .variantPanel .variantControlPanel.focusActions button{font-size:10px}
+}
+@media(max-width:335px){
+ html[data-example="stack"] #app .focusList{zoom:.88}
+ html[data-example="stack"] #app .focusEntry .row{min-width:0}
+ html[data-example="stack"] #app .focusEntry .field{padding-inline:3px}
+}
+@media(max-width:282px){
+ html[data-example="stack"] #app .focusList{zoom:.75}
+ html[data-example="stack"] #app .focusRows{padding:10px}
+}
+</style></head><body><main id="app" inert></main><script src="clips.js?v=3.0.72"></script><script>
 const q=new URLSearchParams(location.hash.slice(1)),key=q.get('key'),root=document.documentElement;
-root.dataset.theme=q.get('theme')==='pink'?'pink':'dark';root.dataset.training=(key.endsWith('7')||key.endsWith('stack'))?'yes':'no';root.lang=key.slice(0,2);
+root.dataset.example=key.slice(2);root.dataset.theme=q.get('theme')==='pink'?'pink':'dark';root.dataset.training=(key.endsWith('7')||key.endsWith('stack'))?'yes':'no';root.lang=key.slice(0,2);
 const element=document.querySelector('main');element.innerHTML=clips[key]||'';
-function update(){parent.postMessage({guide:'clip',height:element.offsetHeight},location.origin)}
+if(root.dataset.example==='variant'){
+ const date=new Date().toLocaleDateString(root.lang==='de'?'de-AT':'en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});
+ element.innerHTML=element.innerHTML.replace(/31[./]12[./]2026/g,date)
+}
+function update(){parent.postMessage({guide:'clip',height:element.getBoundingClientRect().height},location.origin)}
 new ResizeObserver(update).observe(element);window.onload=update;update()
 </script></body></html>

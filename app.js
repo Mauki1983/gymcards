@@ -1088,7 +1088,7 @@ function deckPage48(id,variants,index){
   const h=!simpleMode()&&d.history.find(h=>h.date===today());
   const gain=counter03(d);
 
-  return `<div class="choice48 ${selected===d?'chosen':''}"><button class="hit48" data-action="pick48" data-id="${d.id}" aria-pressed="${selected===d}" aria-label="${attr(variantLabel68(d))}"></button>${thumb(d.photo,false,true,true)}<div class="desc48"><b>${esc(variantLabel68(d))}</b><small>${esc(studioLabel(d.studio))}</small>${h?'<div class="status focusCompleted">'+completedLabel(d,h)+'</div>':''}${gain?'<div class="status">'+esc(gain)+'</div>':''}</div>
+  return `<div class="choice48 ${selected===d?'chosen':''}"><button class="hit48" data-action="pick48" data-id="${d.id}" aria-pressed="${selected===d}" aria-label="${attr(variantLabel68(d))}"></button>${photoThumb72(d)}<div class="desc48"><b>${esc(variantLabel68(d))}</b><small>${esc(studioLabel(d.studio))}</small>${h?'<div class="status focusCompleted">'+completedLabel(d,h)+'</div>':''}${gain?'<div class="status">'+esc(gain)+'</div>':''}</div>
  <div class="tools48"><button class="iconBtn" data-action="focusHistory" data-id="${d.id}" aria-label="${uiText('Historie','History')}">${glyph('history')}</button><button class="iconBtn${noteMarker(d)}" data-action="focusNotes" data-id="${d.id}" aria-label="${uiText('Notizen','Notes')}">${glyph('notes')}</button></div></div>`
  }).join('');
  return `<section class="page48" data-id="${id}" data-index="${index}" ${active?'':'inert'}><div class="frame58"><div class="list48"><div class="exercise48">${thumb(c.photo,false,true)}<div><div class="trainingName68"><strong>${esc(exerciseLabel(c))}</strong></div><div class="tags">${tags(c)}</div></div></div><div class="variantTitle48">${uiText('Varianten','Variants')}</div><div class="variants61">${choices}</div></div></div></section>`
@@ -1443,7 +1443,7 @@ const setCountLabel=n=>n+' '+uiText(n===1?'Satz':'Sätze',n===1?'set':'sets');
 const setOptions=n=>Array.from({length:9},(_,i)=>i+1).map(x=>`<option value="${x}" ${x===n?'selected':''}>${setCountLabel(x)}</option>`).join('');
 const setsControl=d=>`<span class="setsControl"><span aria-hidden="true">${setCountLabel(setsOf(d))} <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m3 6 5 5 5-5"/></svg></span><button type="button" class="pick58" data-action="sets58" data-id="${d.id}" aria-label="${setCountLabel(setsOf(d))}"></button></span>`;
 const historySets=h=>validSets(h.sets)?`<span class="historySets"> · ${setCountLabel(Number(h.sets))}</span>`:'';
-const focusEntry=d=>{const v=focusValues(d),h=!simpleMode()&&d.history.find(h=>h.date===today()),recorded=focusRecorded(h,v,d);return `<div class="focusEntry"><div class="row">${thumb(d.photo,false,true,true)}<div class="grow focusName"><div class="row"><strong class="grow">${esc(variantLabel68(d))}</strong><button class="iconBtn" data-action="focusHistory" data-id="${d.id}${uiText("\" aria-label=\"Historie\">","\" aria-label=\"History\">")}${glyph('history')}</button><button class="iconBtn${noteMarker(d)}" data-action="focusNotes" data-id="${d.id}${uiText("\" aria-label=\"Notizen\">","\" aria-label=\"Notes\">")}${glyph('notes')}</button></div><div class="small muted focusStudioSets"><span>${esc(studioLabel(d.studio))}</span>${setsControl(d)}</div>${h?`<div class="status tiny focusCompleted">${completedLabel(d,h)}</div>`:''}${simpleMode()?'':'<div class="status tiny">'+counter03(d)+'</div>'}${multi(d)?`</div></div><div class="focusControls perSetFocus">${rowFields(d,'focus')}`:`${uiText("</div></div><div class=\"focusControls\"><label>Gewicht (","</div></div><div class=\"focusControls\"><label>Weight (")}${unitOf(d)})<input class="field" inputmode="decimal" type="number" min="0" step="any" data-focus-id="${d.id}" data-focus-value="weight" value="${attr(v.weight)}${uiText("\"></label><label>Wdh.<input class=\"field\" inputmode=\"numeric\" type=\"number\" min=\"1\" step=\"1\" data-focus-id=\"","\"></label><label>Reps<input class=\"field\" inputmode=\"numeric\" type=\"number\" min=\"1\" step=\"1\" data-focus-id=\"")}${d.id}" data-focus-value="reps" value="${attr(v.reps)}"></label>`}<div class="focusActions">${simpleMode()?'':`<button data-action="focusRecord" data-id="${d.id}${uiText("\">Aufzeichnen<span class=\"focusRecord\">","\">Record<span class=\"focusRecord\">")}${recorded?'✓':'<i></i>'}</span></button>`}<button data-action="toggleNextPlanned" data-id="${d.id}" role="switch" aria-checked="${!!d.plannedNext}${uiText("\">Steigerung vormerken<span class=\"focusTrack ","\">Increase next time<span class=\"focusTrack ")}${d.plannedNext?'on':''}"><i></i></span></button></div></div>${state.noticeDeviceId===d.id?`<div class="small muted">${esc(translateNotice(state.notice))}</div>`:''}</div>`};
+const focusEntry=d=>{const v=focusValues(d),h=!simpleMode()&&d.history.find(h=>h.date===today()),recorded=focusRecorded(h,v,d);return `<div class="focusEntry"><div class="row">${photoThumb72(d)}<div class="grow focusName"><div class="row"><strong class="grow">${esc(variantLabel68(d))}</strong><button class="iconBtn" data-action="focusHistory" data-id="${d.id}${uiText("\" aria-label=\"Historie\">","\" aria-label=\"History\">")}${glyph('history')}</button><button class="iconBtn${noteMarker(d)}" data-action="focusNotes" data-id="${d.id}${uiText("\" aria-label=\"Notizen\">","\" aria-label=\"Notes\">")}${glyph('notes')}</button></div><div class="small muted focusStudioSets"><span>${esc(studioLabel(d.studio))}</span>${setsControl(d)}</div>${h?`<div class="status tiny focusCompleted">${completedLabel(d,h)}</div>`:''}${simpleMode()?'':'<div class="status tiny">'+counter03(d)+'</div>'}${multi(d)?`</div></div><div class="focusControls perSetFocus">${rowFields(d,'focus')}`:`${uiText("</div></div><div class=\"focusControls\"><label>Gewicht (","</div></div><div class=\"focusControls\"><label>Weight (")}${unitOf(d)})<input class="field" inputmode="decimal" type="number" min="0" step="any" data-focus-id="${d.id}" data-focus-value="weight" value="${attr(v.weight)}${uiText("\"></label><label>Wdh.<input class=\"field\" inputmode=\"numeric\" type=\"number\" min=\"1\" step=\"1\" data-focus-id=\"","\"></label><label>Reps<input class=\"field\" inputmode=\"numeric\" type=\"number\" min=\"1\" step=\"1\" data-focus-id=\"")}${d.id}" data-focus-value="reps" value="${attr(v.reps)}"></label>`}<div class="focusActions">${simpleMode()?'':`<button data-action="focusRecord" data-id="${d.id}${uiText("\">Aufzeichnen<span class=\"focusRecord\">","\">Record<span class=\"focusRecord\">")}${recorded?'✓':'<i></i>'}</span></button>`}<button data-action="toggleNextPlanned" data-id="${d.id}" role="switch" aria-checked="${!!d.plannedNext}${uiText("\">Steigerung vormerken<span class=\"focusTrack ","\">Increase next time<span class=\"focusTrack ")}${d.plannedNext?'on':''}"><i></i></span></button></div></div>${state.noticeDeviceId===d.id?`<div class="small muted">${esc(translateNotice(state.notice))}</div>`:''}</div>`};
 const expandChevron=open=>`<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${open?'m3 10 5-5 5 5':'m3 6 5 5 5-5'}"/></svg>`;
 // The daily count covers the same entries as the workout recap, independent of filters.
 function completedTodayIds(){
@@ -1509,7 +1509,7 @@ function categoryIcon69(name){
 const glyph=(name)=>{if(name==='biceps')return '<span class="muscleGlyph" aria-hidden="true"></span>';const shapes={gym:'<path d="M1.5 8 12 2l10.5 6"/><rect x="4" y="10.5" width="4" height="10.5" rx="1.3"/><rect x="16" y="10.5" width="4" height="10.5" rx="1.3"/><path d="M1.5 14v3.5M22.5 14v3.5M8 15.75h8"/>',backup:'<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 4 16 4 16 0v-13M4 12c0 4 16 4 16 0"/>',distribution:'<path stroke-width="3.6" d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5M19.7 15.6A8.5 8.5 0 0 1 6 18M4 14.9A8.5 8.5 0 0 1 8.3 4.35" stroke-linecap="butt"/>',archive:'<rect x="2" y="3" width="20" height="5" rx="1.5"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M9 12h6"/>',restore:'<path d="M4 10V4m0 6h6M4 10a8.6 8.6 0 1 1 .8 7"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/>',chart:'<rect x="4" y="13" width="3.5" height="7" rx="0.8" stroke-width="1.5"/><rect x="10.25" y="8.5" width="3.5" height="11.5" rx="0.8" stroke-width="1.5"/><rect x="16.5" y="4" width="3.5" height="16" rx="0.8" stroke-width="1.5"/>' ,filter:'<path d="M4 7h16M7 12h10M10 17h4"/>',search:'<circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/>',grid:'<rect x="4" y="4" width="6" height="6" rx="1.7"/><rect x="14" y="4" width="6" height="6" rx="1.7"/><rect x="4" y="14" width="6" height="6" rx="1.7"/><rect x="14" y="14" width="6" height="6" rx="1.7"/>',biceps:'<image href="muscle-icon.png" x="1" y="1" width="22" height="22"/>',book:'<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1z"/><path d="M12 6v14"/>',menu:'<path d="M4 7h16M4 12h12M4 17h8"/>',dumbbell:'<path d="M3 9v6M6 6v12M9 8v8M15 8v8M18 6v12M21 9v6M3 12h18"/>',clipboard:'<rect x="5" y="5" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="M9 12h1m3 0h3M9 16h1m3 0h3"/>',upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/>',download:'<path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/>',house:'<path d="M3 11 12 4l9 7M5 10v10h14V10M9 20v-7h6v7"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',notes:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h6"/>',edit:'<path d="M4 20l4.5-1 11-11a2 2 0 0 0-3-3l-11 11L4 20zM14.5 7.5l3 3"/>'};return `<svg class="glyph" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name]||''}</svg>`};
 const nav=()=>`<div class="navTop"><div class="tabs">${[['all','grid',uiText("Alle Übungen","All exercises")],['plans','clipboard',uiText("Trainingspläne","Workout plans")],['muscles','biceps',uiText("Muskelgruppen","Muscle groups")],['log','book',uiText("Logbuch","Logbook")]].filter(([id])=>id!=='log'||!simpleMode()).map(([id,ico,name])=>`${id==='log'?'</div><div class="tabs">':''}<button class="tab ${state.tab===id?'active':''}" data-action="tab" data-id="${id}"><span>${id==='plans'||id==='muscles'?categoryIcon69(ico):glyph(ico)}</span>${id==='log'?'<b class="logCaption">'+name+'</b>':name}</button>`).join('')}</div></div>`;
 const backGlyph=()=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
-function pageBackBar(){
+function pageBackBar(){if(state.screen==='about')return '';
  // These views already include navigation in their own sticky toolbar.
  if(state.screen.startsWith('smart')||['home','focus','assign','card','logPlan','archive'].includes(state.screen))return '';
  const title={
@@ -1532,7 +1532,8 @@ const menuUI=()=>state.menuOpen?`<div class="mainMenu compactMenu">
 <div class="backupRow">${glyph('backup')}<span>Backup</span>${settingHelpButton('backupInfo')}
 <div class="backupChoices"><button data-action="import">Import</button><button data-action="export">Export</button></div></div>
 <div class="backupRow archiveMenuRow"><button data-action="vaultOpen">${archiveIcon()}${uiText('Archiv','Archive')}</button>${settingHelpButton('archiveInfo')}</div>
-<button data-action="guide">${glyph('help')}${uiText('Anleitung','User guide')}</button></div>`:'';
+<button data-action="guide">${glyph('help')}${uiText('Anleitung','User guide')}</button>
+<button data-action="about"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>${uiText('Über die App','About the app')}</button></div>`:'';
 const isoWeekInfo=date=>{const d=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()));d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const y=d.getUTCFullYear(),first=new Date(Date.UTC(y,0,1));return {year:y,week:Math.ceil((((d-first)/86400000)+1)/7)}};
 const weekCount=y=>isoWeekInfo(new Date(Date.UTC(y,11,28))).week;
 const statsUI=days=>{
@@ -1676,7 +1677,68 @@ function leaveAssignV2(next){
   [uiText('Verwerfen','Discard'),()=>exitAssignV2(false,next),'secondary']
  ])
 }
-const assignUI=()=>{const cards=liveCards().map(c=>{if(!assignChangesV2.has(c.id))return c;const copy={...c};applyRoleV2(copy,assignChangesV2.get(c.id));return copy});const roles=key()==='muscles'&&db.muscleRoles,count=cards.filter(c=>c[key()].includes(state.category)).length;return `<div class="sectionSticky pageBack assignSticky">${backUI()}<h1>${esc(categoryLabel(state.category,key()))} <span class="scopedExerciseCount small muted">(${count} ${count===1?uiText('Übung zugeordnet','exercise assigned'):uiText('Übungen zugeordnet','exercises assigned')})</span></h1>${roles?roleLegend():''}</div>${cards.map(c=>`<div class="panel cardtap row" data-action="assignCard" data-id="${c.id}">${thumb(c.photo,true)}<div class="grow"><strong>${esc(exerciseLabel(c))}</strong><div class="tags">${tags(c)}</div></div> ${roles&&c.muscles.includes(state.category)?`<span class="tag muscle ${isSecondary(c,state.category)?'roleSecondary':'roleMain'}">${isSecondary(c,state.category)?uiText('Nebenmuskel','Secondary'):uiText('Hauptmuskel','Primary')}</span>`:`<span class="check assignCheck ${c[key()].includes(state.category)?'assigned':'unassigned'}">${c[key()].includes(state.category)?'✓':'○'}</span>`}</div>`).join('')||uiText("<div class=\"panel empty\">Erstelle zuerst eine Karte unter „Alle Übungen“.</div>","<div class=\"panel empty\">Create an exercise under “All exercises” first.</div>")}`;};
+let assignView72=0, visibleIds72=null;
+function mark72(role){
+ return '<span aria-hidden="true" class="mark72 r'+role+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="1" y="1" width="22" height="22" rx="6" stroke-width="1.35"/>'+(role?'<path d="M5.8 12.1 10 16.3 18.2 7.7" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>':'')+'</svg></span>'
+}
+function assignUI(){
+ const roles=key()==='muscles'&&db.muscleRoles;
+ const cards=liveCards().map(c=>{const copy={...c};if(assignChangesV2.has(c.id))applyRoleV2(copy,assignChangesV2.get(c.id));return copy});
+ const assigned=cards.filter(c=>assignmentRoleV2(c)).length;
+ const labels=[uiText('Alle','All'),uiText('Zugeordnet','Assigned'),uiText('Nicht zugeordnet','Unassigned')];
+ const states=[labels[2],roles?uiText('Hauptmuskel','Primary'):labels[1],uiText('Nebenmuskel','Secondary')];
+ if(assignView72 && !visibleIds72)visibleIds72=new Set(cards.filter(c=>!!assignmentRoleV2(c)===(assignView72===1)).map(c=>c.id));
+ const visible=assignView72?cards.filter(c=>visibleIds72.has(c.id)):cards;
+ const tabs=labels.map((v,i)=>'<button data-action="assignView72" data-id="'+i+'" aria-pressed="'+(assignView72===i)+'">'+v+'</button>').join('');
+ const rows=visible.map(c=>{
+  const role=assignmentRoleV2(c);
+  return '<div class="panel row assignRow72">'+thumb(c.photo,true)+'<span class="grow"><strong>'+esc(exerciseLabel(c))+'</strong><span class="tags">'+tags(c)+'</span></span><button class="pick72" data-action="assignCard" data-id="'+c.id+'" aria-label="'+attr(exerciseLabel(c)+', '+states[role])+'">'+mark72(role)+'</button></div>'
+ }).join('');
+ const legend=roles?'<div class="legend72">'+[1,2].map(n=>'<span>'+mark72(n)+states[n]+'</span>').join('')+'</div>':'';
+ return '<div class="sectionSticky assignSticky assign72"><div class="title72"><h1>'+esc(categoryLabel(state.category,key()))+'</h1><span>'+assigned+' / '+cards.length+'</span></div><div class="seg72" role="group" aria-label="'+uiText('Zuordnung','Assignment')+'">'+tabs+'</div>'+legend+'</div>'+(rows||'<div class="empty">'+uiText('Keine Übungen in dieser Auswahl.','No exercises in this view.')+'</div>')
+}
+function photoThumb72(d){
+ return thumb(d.photo,false,true,true).replace('<div class="thumb','<div data-variant72="'+d.id+'" '+(d.photo?'':'role="button" tabindex="0" aria-label="'+uiText('Foto hinzufügen','Add photo')+'" ')+'class="thumb')
+}
+function photoMenu72(id){
+ const d=device(id);if(!d||!focus.active||state.screen!=='focus'||document.querySelector('dialog[open]'))return;
+ const choose=camera=>{
+  const el=document.createElement('input');el.type='file';el.accept='image/*';el.hidden=true;
+  if(camera)el.setAttribute('capture','environment');
+  document.body.append(el);
+  el.oncancel=()=>el.remove();
+  el.onchange=async()=>{
+   const f=el.files?.[0];el.remove();if(!f)return;
+   try{const photo=await downsize58(f);if(device(id)===d){d.photo=photo;save();render()}}
+   catch{modal58(uiText('Foto nicht lesbar','Unable to open image'),'<p>'+uiText('Bitte wähle ein anderes Bild.','Please choose another image.')+'</p>',[])}
+  };
+  el.click()
+ };
+ const options=[[uiText('Kamera','Camera'),()=>choose(true)],[uiText('Mediathek','Photo library'),()=>choose(false),'secondary']];
+ if(d.photo)options.push([uiText('Foto entfernen','Remove photo'),()=>modal58(uiText('Foto entfernen?','Remove photo?'),'<p>'+esc(variantLabel68(d))+'</p>',[[uiText('Entfernen','Remove'),()=>{d.photo=null;save();render()},'danger']]),'danger']);
+ modal58(d.photo?uiText('Foto ersetzen','Replace photo'):uiText('Foto hinzufügen','Add photo'),'<p class="muted">'+esc(variantLabel68(d))+'</p>',options)
+}
+let hold72=null,block72=0;
+function cancel72(){clearTimeout(hold72?.timer);hold72=null}
+window.addEventListener('pointerdown',e=>{
+ cancel72();block72=0;
+ const t=e.target.closest('[data-variant72]');if(!t||!e.isPrimary||e.button!==0)return;
+ hold72={x:e.clientX,y:e.clientY,id:e.pointerId,timer:setTimeout(()=>{
+  cancel72();if(!t.isConnected)return;block72=performance.now()+900;photoMenu72(+t.dataset.variant72)
+ },520)}
+},true);
+window.addEventListener('pointermove',e=>{if(hold72&&Math.hypot(e.clientX-hold72.x,e.clientY-hold72.y)>10)cancel72()},true);
+for(const event of ['pointerup','pointercancel','scroll','blur','pagehide'])window.addEventListener(event,cancel72,true);
+for(const event of ['dragstart','contextmenu'])window.addEventListener(event,e=>{if(e.target.closest('[data-variant72]'))e.preventDefault()},true);
+window.addEventListener('click',e=>{
+ if(performance.now()<block72){e.preventDefault();e.stopImmediatePropagation();block72=0;return}
+ const t=e.target.closest('[data-variant72].photoPlaceholder');
+ if(t&&deck48.cards){e.stopImmediatePropagation();action('pick48',{dataset:{id:t.dataset.variant72}})}
+},true);
+window.addEventListener('keydown',e=>{
+ const t=e.target.closest('[data-variant72]');if(!t||!['Enter',' '].includes(e.key))return;
+ e.preventDefault();e.stopImmediatePropagation();photoMenu72(+t.dataset.variant72)
+},true);
 function studioCanSave(name=state.studioName){
  const n=name.trim().toLowerCase();
  return !!n&&!['Studioübergreifend','All gyms',...db.studios].some(x=>x!==state.editingName&&x.toLowerCase()===n)
@@ -2172,7 +2234,36 @@ window.addEventListener('click',e=>{
  const b=e.target.closest('.sliderB button')
  if(b){e.stopImmediatePropagation();if(!b.disabled&&(!e.detail||Date.now()>blockB))pickV2(+b.dataset.choice)}
 },true)
+let aboutOrigin72='home';
+const buildAbout72=new URL(document.currentScript?.src||location.href).searchParams.get('v')||'3.0.72';
+function aboutUI72(){
+ return `<article class="about72">
+ <div class="brand72">${brandMark}<strong>GymCards</strong></div>
+${language==='en'?`<h2>Hi, I’m Stefan! 👋</h2>
+<p>I spent a long time looking for the perfect workout app. Then I thought, why not build one myself?</p>
+<p>So I did. That’s how <b>GymCards</b> was born.</p>
+<p>I train at several gyms. Same exercise, different machines, different weights. It gets hard to keep track. I wanted everything in one place without having to create the same exercise five times.</p>
+<p>I like to keep my workouts flexible. Machine taken? Swap exercises. Feel like doing something different today? Go for it. And when I’m short on ideas, <b>Smart Training</b> suggests a workout based on my training history.</p>
+<blockquote>I wanted a workout app that helps me train without keeping me busy using the app.</blockquote>
+<p>I couldn’t find that combination in any of the apps I tried.</p><p>I hope GymCards turns out to be what you’ve been looking for, too.</p><p><b>Have fun training and getting stronger! 💪</b></p>`:` <h2>Servus, ich bin Stefan! 👋</h2>
+ <p>Ich habe lange nach der perfekten Trainings-App gesucht. Irgendwann dachte ich mir – warum eigentlich nicht selbst eine entwickeln?</p>
+ <p>Gesagt, getan. So ist <b>GymCards</b> entstanden.</p>
+ <p>Da ich in mehreren Studios trainiere, kenne ich das Problem nur zu gut. Gleiche Übung, andere Geräte, unterschiedliche Gewichte und irgendwann verliert man den Überblick. Ich wollte alles an einem Ort, ohne dieselbe Übung fünfmal anlegen zu müssen.</p>
+ <p>Beim Training selbst möchte ich flexibel bleiben. Gerät besetzt? Übung tauschen. Heute doch Lust auf etwas anderes? Kein Problem. Und wenn mir einmal die Inspiration fehlt, übernimmt <b>Smart Training</b> und erstellt mir einen persönlichen Trainingsvorschlag auf Basis meiner bisherigen Trainings.</p>
+ <blockquote>Für mich war klar, eine Trainings-App soll mich beim Training unterstützen und mich nicht damit beschäftigen, sie zu bedienen.</blockquote>
+ <p>Genau diese Kombination habe ich bei keiner anderen App gefunden.</p>
+ <p>Ich hoffe, dass GymCards auch für dich das ist, wonach ich selbst so lange gesucht habe.</p>
+ <p><b>Viel Spaß beim Training und vor allem beim Stärkerwerden! 💪</b></p>
+`}
+ <div class="sign72">Stefan</div>
+ <section><h3>${glyph('backup')}${uiText('Datenschutz &amp; Speicherung','Privacy &amp; storage')}</h3>
+ <p>${uiText('GymCards speichert deine Trainingsdaten und Fotos lokal auf deinem Gerät. Du brauchst kein Konto. Erstelle regelmäßig ein Backup und bewahre es auch außerhalb deines Geräts auf.','GymCards stores your workout data and photos on your device. No account is needed. Make regular backups and keep a copy on another device.')}</p>
+</section>
+ <footer><span>${uiText('Entwickelt von','Developed by')} <b>Mauki Labs</b></span><a href="mailto:mauki.labs@gmx.net">mauki.labs@gmx.net</a><span>Version ${esc(buildAbout72)}</span><div class="legalLinks72"><button data-action="imprint72">${uiText('Impressum','Legal notice')}</button><button data-action="privacy72">${uiText('Datenschutzerklärung','Privacy notice')}</button></div><span>© 2026 Mauki Labs</span></footer>
+ </article>`
+}
 function headerV2(){
+ if(state.screen==='about'){side.hidden=true;return `<header class="aboutBar72"><button data-action="back" aria-label="${uiText('Zurück','Back')}">${backGlyph()}</button><h1>${uiText('Über die App','About the app')}</h1></header>`}
  
  const cat=state.screen==='home'&&['muscles','plans'].includes(state.tab)&&!state.category&&!state.categorySortEditing&&!state.editingName;
  const group=state.tab==='muscles';
@@ -2472,13 +2563,13 @@ function render(resetScroll=false){
   }
  }
  document.documentElement.dataset.training=focus.active?'yes':'no';
- keepScroll48();displayDay=today();photoSlots.length=0;closeValuePicker();const previousY=resetScroll===true?0:window.scrollY;const root=$('app');root.classList.toggle('simpleMode',simpleMode());const portrait=$('portraitNotice');if(portrait)portrait.textContent=uiText('Bitte drehe dein Gerät ins Hochformat.','Please rotate your device to portrait mode.');let content='';if(state.screen.startsWith('smart'))content=smartPane();else if(state.screen==='home'&&inSmart())content=smartList();else if(focus.active&&state.screen==='focus')content=focusList();else if(state.screen==='home')content=state.tab==='log'?logbookUI():state.tab!=='all'&&!state.category?categoryList():exerciseList();else if(state.screen==='settings')content=settingsUI();else if(state.screen==='assign')content=assignUI();else if(state.screen==='archive')content=archiveUI();else if(state.screen==='past')content=pastUI();else if(state.screen==='studios')content=studiosUI();else if(state.screen==='card')content=cardUI();else if(state.screen==='cardForm')content=cardForm();else if(state.screen==='deviceForm')content=deviceForm();else if(state.screen==='history')content=historyUI();else if(state.screen==='notes')content=notesUI();else if(state.screen==='logPlan')content=logPlanUI();else if(state.screen==='stats')content=statsPageUI();renderBody(root,`<div class="stickyHeader">`+header()+(focus.active?'<div class="navDivider"></div>':menuUI()+'<div class="navDivider"></div>')+`</div>`+pageBackBar()+(state.notice&&!state.noticeDeviceId?`<div class="notice">${esc(translateNotice(state.notice))} <button class="iconBtn" data-action="clearNotice">×</button></div>`:'')+content,modal());if(state.screen==='archive')searchArchive();mountPhotos(root);if(!$('rail48')&&deckHeight64)clearDeck64();mountDeck48();if(theme==='pink')root.querySelectorAll('img[alt="GymCards Kettlebell-Logo"]').forEach(img=>img.src='icon-pink.png');installValuePickers(root);fitSetNumbers();updatePhotoOverlay();const headerEl=root.querySelector('.stickyHeader');headerResize?.disconnect();if(headerEl){measureMainHeader(headerEl);headerResize?.observe(headerEl)}if(!resetScroll||window.scrollY!==0||window.scrollX)window.scrollTo(0,previousY);updateCompactCardName();if(state.screen==='stats'&&state.statsAutoScroll){const sc=$('statsScroll');if(sc){const w=isoWeekInfo(new Date());const key=state.statsMode==='month'?today().slice(0,7):state.statsMode==='year'?today().slice(0,4):w.year+'-'+w.week;const bar=[...sc.querySelectorAll('.statsBar')].find(x=>x.dataset.key===key);if(bar)sc.scrollLeft=Math.max(0,bar.offsetLeft-sc.offsetLeft-sc.clientWidth/2+bar.clientWidth/2)}state.statsAutoScroll=false}}
+ keepScroll48();displayDay=today();photoSlots.length=0;closeValuePicker();const previousY=resetScroll===true?0:window.scrollY;const root=$('app');root.classList.toggle('simpleMode',simpleMode());const portrait=$('portraitNotice');if(portrait)portrait.textContent=uiText('Bitte drehe dein Gerät ins Hochformat.','Please rotate your device to portrait mode.');let content='';if(state.screen.startsWith('smart'))content=smartPane();else if(state.screen==='home'&&inSmart())content=smartList();else if(focus.active&&state.screen==='focus')content=focusList();else if(state.screen==='home')content=state.tab==='log'?logbookUI():state.tab!=='all'&&!state.category?categoryList():exerciseList();else if(state.screen==='about')content=aboutUI72();else if(state.screen==='settings')content=settingsUI();else if(state.screen==='assign')content=assignUI();else if(state.screen==='archive')content=archiveUI();else if(state.screen==='past')content=pastUI();else if(state.screen==='studios')content=studiosUI();else if(state.screen==='card')content=cardUI();else if(state.screen==='cardForm')content=cardForm();else if(state.screen==='deviceForm')content=deviceForm();else if(state.screen==='history')content=historyUI();else if(state.screen==='notes')content=notesUI();else if(state.screen==='logPlan')content=logPlanUI();else if(state.screen==='stats')content=statsPageUI();renderBody(root,`<div class="stickyHeader">`+header()+(focus.active?'<div class="navDivider"></div>':menuUI()+'<div class="navDivider"></div>')+`</div>`+pageBackBar()+(state.notice&&!state.noticeDeviceId?`<div class="notice">${esc(translateNotice(state.notice))} <button class="iconBtn" data-action="clearNotice">×</button></div>`:'')+content,modal());if(state.screen==='archive')searchArchive();mountPhotos(root);if(!$('rail48')&&deckHeight64)clearDeck64();mountDeck48();if(theme==='pink')root.querySelectorAll('img[alt="GymCards Kettlebell-Logo"]').forEach(img=>img.src='icon-pink.png');installValuePickers(root);fitSetNumbers();updatePhotoOverlay();const headerEl=root.querySelector('.stickyHeader');headerResize?.disconnect();if(headerEl){measureMainHeader(headerEl);headerResize?.observe(headerEl)}if(!resetScroll||window.scrollY!==0||window.scrollX)window.scrollTo(0,previousY);updateCompactCardName();if(state.screen==='stats'&&state.statsAutoScroll){const sc=$('statsScroll');if(sc){const w=isoWeekInfo(new Date());const key=state.statsMode==='month'?today().slice(0,7):state.statsMode==='year'?today().slice(0,4):w.year+'-'+w.week;const bar=[...sc.querySelectorAll('.statsBar')].find(x=>x.dataset.key===key);if(bar)sc.scrollLeft=Math.max(0,bar.offsetLeft-sc.offsetLeft-sc.clientWidth/2+bar.clientWidth/2)}state.statsAutoScroll=false}}
 function updateCompactCardName(){const summary=document.querySelector('.cardDetailSummary'),head=document.querySelector('.stickyHeader'),name=document.querySelector('.compactCardName');if(summary&&head&&name)name.classList.toggle('visible',summary.getBoundingClientRect().bottom<=head.getBoundingClientRect().bottom+3)}
 window.addEventListener('scroll',updateCompactCardName,{passive:true});window.addEventListener('resize',updateCompactCardName);
 const scrollMemory=new Map();const viewKey=()=>[state.screen,state.tab,state.category||'',state.screen==='home'?'':state.cardId||'', ['history','notes','deviceForm'].includes(state.screen)?state.deviceId||'':''].join('|');
 function show(screen){scrollMemory.set(viewKey(),window.scrollY);state.screen=screen;state.notice='';render();window.scrollTo(0,0)}
 function restoreScroll(){const y=scrollMemory.get(viewKey());if(y!==undefined){window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y))}else window.scrollTo(0,0)}
-function back(){if(state.screen==='assign')return leaveAssignV2();if(state.screen==='archive'&&vault.moving&&!state.confirm){vault.moving=false;render();return}if(!state.confirm&&['archive','past'].includes(state.screen)){state.notice='';state.screen='home';state.menuOpen=false;render();restoreScroll();return}if(state.screen==='logPlan'&&!state.confirm){state.logPlan=null;state.screen='home';state.notice='';render();restoreScroll();return}if(state.screen.startsWith('smart'))return smartBack();if(state.categorySortEditing){state.categorySortEditing=false;render();return}if(state.allSortDraft){state.allSortDraft=null;render();return}if(focus.active&&!state.confirm&&state.cardOrigin==='training'){
+function back(){if(state.screen==='about'){state.screen=aboutOrigin72;state.menuOpen=true;render(true);return}if(state.screen==='assign')return leaveAssignV2();if(state.screen==='archive'&&vault.moving&&!state.confirm){vault.moving=false;render();return}if(!state.confirm&&['archive','past'].includes(state.screen)){state.notice='';state.screen='home';state.menuOpen=false;render();restoreScroll();return}if(state.screen==='logPlan'&&!state.confirm){state.logPlan=null;state.screen='home';state.notice='';render();restoreScroll();return}if(state.screen.startsWith('smart'))return smartBack();if(state.categorySortEditing){state.categorySortEditing=false;render();return}if(state.allSortDraft){state.allSortDraft=null;render();return}if(focus.active&&!state.confirm&&state.cardOrigin==='training'){
  state.notice='';state.noticeDeviceId=null;state.openLog=null;state.editDate=null;
  if(state.screen==='card'&&draft69)return warn69();
  if(state.screen==='card'&&fresh69)return return69(fresh69,last69);
@@ -2672,6 +2763,12 @@ case 'focusGain':toggleFocusGain(el);return;
 case 'displayGain':el.setAttribute('aria-pressed',String(el.getAttribute('aria-pressed')!=='true'));fitSetNumbers();break;
 case 'focusRecord':{if(multi(device(id))){storeRows(device(id),true,true);break}const d=device(id),v=focusValues(d);if(focusRecorded(d.history.find(h=>h.date===today()),v,d))break;state.openLog=id;state.logWeight=v.weight;state.logReps=v.reps;if(!validLog()){state.openLog=null;state.notice='Bitte gültige Werte eingeben.';state.noticeDeviceId=id;render();break}focus.drafts.delete(id);action('saveLog',el);break}
 
+case 'imprint72':case 'privacy72':{
+ const privacy=a==='privacy72';
+ const title=privacy?uiText('Datenschutzerklärung','Privacy notice'):uiText('Impressum','Legal notice');
+ const details=privacy?uiText('GymCards speichert deine Übungen, Trainingswerte, Notizen und Fotos im lokalen App-Speicher. Wenn du ein Backup exportierst, enthält es auch deine Fotos und Aufzeichnungen. Bewahre die Datei sicher auf.','GymCards stores your exercises, training data, notes and photos locally. Exported backups include your photos and records. Keep them safe.'):uiText('Entwicklung und Kontakt','Development and contact');
+ modal58(title,'<p><b>'+uiText('Entwurf für die Testversion','Draft for the test version')+'</b></p><p>'+details+'</p><p>Stefan Maurek · Mauki Labs<br><a style="color:var(--accent-ink)" href="mailto:mauki.labs@gmx.net">mauki.labs@gmx.net</a></p><p class="muted">'+uiText('Die Angaben sind noch unvollständig und werden vor dem kommerziellen Vertrieb ergänzt.','These details are incomplete and will be updated before commercial distribution.')+'</p>',[[uiText('Schließen','Close'),null]],'discard69');break}
+case 'about':aboutOrigin72=state.screen;state.menuOpen=false;menuOriginV2=null;show('about');break;
 case 'guide':state.menuOpen=false;menuOriginV2=null;render();showGuide69(false);break;
 
 case 'language':setLanguage(language==='de'?'en':'de');render();break;
@@ -2762,7 +2859,7 @@ case 'allSortCancel':state.allSortDraft=null;render();break;
 case 'allSortSave':{if(!state.allSortDraft)break;if(scoped()){scopeData().order=[...state.allSortDraft];scopeData().mode='manual';if(key()==='plans')db.orders[state.category]=[...state.allSortDraft];save();state.allSortDraft=null;render();break}const old=db.allOrder,mode=db.allSortMode;db.allOrder=[...state.allSortDraft];db.allSortMode='manual';if(save())state.allSortDraft=null;else{db.allOrder=old;db.allSortMode=mode}render();break}
 case 'sort':state.sorting=!state.sorting;render();break;
 case 'movePlan':{const o=[...(db.orders[state.category]||[])],i=o.indexOf(id),j=i+delta;if(i>=0&&j>=0&&j<o.length){[o[i],o[j]]=[o[j],o[i]];db.orders[state.category]=o;save();render()}break}
-case 'assign':assignChangesV2.clear();show('assign');break;
+case 'assignView72':if(id===assignView72)break;visibleIds72=null;assignView72=id;render(true);window.scrollTo(0,0);break;case 'assign':visibleIds72=null;assignView72=0;assignChangesV2.clear();show('assign');break;
 case 'finishAssign':exitAssignV2(true);break;
 case 'assignCard':changeAssignmentV2(id);break;
 case 'addTraining69':{
