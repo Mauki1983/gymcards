@@ -5,11 +5,84 @@ if(navigator.standalone===true&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||(
 const SMART='\u0000gymcards-smart';
 const inSmart=()=>state.category===SMART&&state.tab==='plans';
 let previousList=null;
+let snapshot74=null,filter74=0;
+function resetSelection74(){snapshot74=null;filter74=0}
+function excluded74(c){return c.plans.filter(p=>db.plans.includes(p)&&smart().offPlans.includes(p))}
+function assigned74(c){const s=smart();return !s.omit.includes(c.id)&&(!excluded74(c).length||s.exceptions.includes(c.id))}
+function toggle74(name){
+ const s=smart();
+ if(state.screen==='smartGyms'){s.gyms=toggle(s.gyms,name);return}
+ if(state.screen==='smartPlans'){
+  s.offPlans=toggle(s.offPlans,name);
+  s.exceptions=s.exceptions.filter(id=>{const c=card(id);return c&&excluded74(c).length&&!(s.offPlans.includes(name)&&c.plans.includes(name))});
+  return
+ }
+ const id=+name,c=card(id),on=assigned74(c),blocked=excluded74(c).length;
+ s.exceptions=s.exceptions.filter(k=>k!==id);
+ s.omit=s.omit.filter(k=>k!==id);
+ if(!on&&blocked)s.exceptions.push(id);
+ if(on&&!blocked)s.omit.push(id)
+}
+function selection74(){
+ const s=smart(),gyms=state.screen==='smartGyms',plans=state.screen==='smartPlans',ex=!gyms&&!plans;
+ const items=gyms?smartStudios():plans?db.plans:liveCards().slice().sort((a,b)=>exerciseLabel(a).localeCompare(exerciseLabel(b),'de'));
+ const key=c=>ex?c.id:c,active=c=>ex?assigned74(c):!(gyms?s.gyms:s.offPlans).includes(c);
+ if(filter74&&!snapshot74)snapshot74=new Set(items.filter(c=>active(c)===(filter74===1)).map(key));
+ const tabs=(language==='en'?['All','Assigned','Unassigned']:['Alle','Zugeordnet','Nicht zugeordnet']).map((v,i)=>`<button data-action="smartFilter74" data-id="${i}" aria-pressed="${filter74===i}">${v}</button>`).join('');
+ const search=ex?`<div class="exerciseSearchRow compactAllActions smartSearch search74"><div class="searchField">${glyph('search')}<input class="field" id="exerciseSearch" placeholder="${uiText('Übung suchen','Search exercises')}" aria-label="${uiText('Übung suchen','Search exercises')}" value="${attr(state.searchText)}">${state.searchText?'<button class="compactClearSearch" data-action="clearExerciseSearch">×</button>':''}</div></div>`:'';
+ const head=`<div class="sectionSticky assignSticky assign72"><div class="title72"><h1>${screenLabels()[state.screen]}</h1><span>${items.filter(active).length} / ${items.length}</span></div><div class="seg72" role="group" aria-label="Zuordnung">${tabs}</div>${search}</div>`;
+ const rows=items.filter(c=>!filter74||snapshot74.has(key(c))).filter(c=>!ex||exerciseLabel(c).toLowerCase().includes(state.searchText.trim().toLowerCase())).map(c=>{
+ const name=ex?exerciseLabel(c):gyms?studioLabel(c):categoryLabel(c,'plans'),on=active(c);
+ const members=ex?[]:plans?liveCards().filter(x=>x.plans.includes(c)):[...new Set(liveDevices().filter(d=>d.studio===c).map(d=>d.card))];
+ const label=members.length+' '+exerciseCountLabel(members.length);
+ const reason=ex?[s.omit.includes(c.id)?uiText('Manuell deaktiviert','Manually excluded'):excluded74(c).length?(on?uiText('Manuell aktiviert','Manually included'):uiText('Über Plan ausgeschlossen','Excluded by plan'))+' · '+excluded74(c).join(', '):'',!liveDevices().some(d=>d.card===c.id&&available(d))?uiText('Keine verfügbare Variante','No available variant'):c&&c.plans.length===0?uiText('Ohne Plan','No plan'):''].filter(Boolean).join(' · '):label;
+ return `<div class="panel row assignRow72">${ex?thumb(c.photo,true):''}<div class="grow"><strong>${esc(name)}</strong>${ex?'<span class="tags">'+tags(c)+'</span>':''}${reason?'<div class="small muted reason74">'+esc(reason)+'</div>':''}</div><button class="pick72" data-action="smartSelect" data-name="${attr(key(c))}" aria-label="${attr(name)}" aria-pressed="${on}">${mark72(on?1:0)}</button></div>`
+ }).join('');
+ return head+(plans?'<p class="small muted note74">'+uiText('Entferne den Haken, um alle Übungen eines Plans auszuschließen. Unter „Übungen“ kannst du einzelne wieder aktivieren.','Uncheck a plan to exclude its exercises. Re-enable individual ones under Exercises.')+'</p>':'')+(rows||'<div class="empty">'+uiText('Keine Treffer in dieser Auswahl.','No matches.')+'</div>')
+}
+const moves74=new WeakMap();
+function beginMove74(d){
+ const draft={name:'',muscles:[],secondaryMuscles:[],plans:[],photo:null};
+ moves74.set(draft,{d,origin:d.card,variant:{...state.deviceDraft}});
+ state.cardDraft=draft;state.editing=false;state.openLog=null;show('cardForm')
+}
+function finishMove74(move,target,create=false){
+ const {d,origin,variant}=move;
+ if(!target||target.id===origin||device(d.id)!==d||d.card!==origin||target.archived)return;
+ if(create){
+  db.cards.push(target);
+  for(const p of target.plans)(db.orders[p]??=[]).push(target.id)
+ }
+ if(variant.name.trim()!==variantLabel68(d)){delete d.defaultName68;d.name=variant.name.trim()}
+ Object.assign(d,{studio:variant.studio,photo:variant.photo,unit:variant.unit,assisted:!!variant.assisted,card:target.id});
+ delete smart().session;
+ if(create)moves74.delete(state.cardDraft);
+ state.cardId=target.id;state.deviceId=d.id;state.screen='card';state.editing=false;state.openLog=null;
+ state.notice=uiText('Variante nach „'+exerciseLabel(target)+'“ verschoben.','Variant moved to '+exerciseLabel(target)+'.');
+ save();render(true);window.scrollTo(0,0)
+}
+function relocate74(d){
+ if(!state.deviceDraft.name.trim()){state.notice=uiText('Bitte einen Variantennamen eingeben.','Enter a variant name.');render();return}
+ const targets=liveCards().filter(c=>c.id!==d.card).sort((a,b)=>exerciseLabel(a).localeCompare(exerciseLabel(b),language));
+ const title=uiText('Variante verschieben','Move variant'),add=uiText('Neue Übung anlegen','Create exercise');
+ const dlg=document.createElement('dialog');dlg.className='moveList74';dlg.setAttribute('aria-label',title);
+ dlg.innerHTML='<div class="stackItems" tabindex="-1" autofocus><h2>'+title+'</h2><button type="button" class="stackItem newTarget74"><span>＋ '+add+'</span></button>'+targets.map(c=>'<button type="button" class="stackItem" data-dest="'+c.id+'"><span>'+esc(exerciseLabel(c))+'</span></button>').join('')+'<button type="button" class="stackItem cancel74">'+uiText('Abbrechen','Cancel')+'</button></div>';
+ dlg.onclose=()=>dlg.remove();dlg.querySelector('.cancel74').onclick=()=>dlg.close();
+ dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+ document.body.append(dlg);dlg.showModal();
+ dlg.querySelector('.newTarget74').onclick=()=>{dlg.close();beginMove74(d)};
+ for(const btn of dlg.querySelectorAll('[data-dest]'))btn.onclick=()=>{
+  const target=card(+btn.dataset.dest),move={d,origin:d.card,variant:{...state.deviceDraft}};
+  dlg.close();
+  modal58(title,'<p>'+esc(move.variant.name)+' → <strong>'+esc(exerciseLabel(target))+'</strong></p><p class="small muted">'+uiText('Foto, Notizen und alle Aufzeichnungen ziehen mit.','The photo, notes and workout history move with the variant.')+'</p>',[[uiText('Verschieben','Move'),()=>finishMove74(move,target)]])
+ }
+}
 function smart(){
  const s=db.smart??={};
  if(typeof s.on!=='boolean')s.on=true;
  if(!Number.isInteger(s.amount)||s.amount<1||s.amount>20)s.amount=6;
  if(![7,14,28].includes(s.days))s.days=14;
+ if(!Array.isArray(s.exceptions))s.exceptions=[];if(!Array.isArray(s.offPlans))s.offPlans=[];
  if(!Array.isArray(s.omit))s.omit=[];
  if(!Array.isArray(s.gyms))s.gyms=[];
  if(!s.priorities||typeof s.priorities!=='object'||Array.isArray(s.priorities))s.priorities={};
@@ -23,7 +96,7 @@ function smartCards(){
  const s=smart(),day=today(),now=Date.parse(day),byCard=new Map();
  for(const d of db.devices){if(!byCard.has(d.card))byCard.set(d.card,[]);byCard.get(d.card).push(d)}
  const variants=c=>(byCard.get(c.id)||[]).filter(available);
- const eligible=c=>!c.archived&&!s.omit.includes(c.id)&&allowedGroup(c)&&variants(c).length;
+ const eligible=c=>!c.archived&&assigned74(c)&&allowedGroup(c)&&variants(c).length;
  if(s.session?.date===day&&Array.isArray(s.session.ids))return s.session.ids.map(card).filter(c=>c&&eligible(c));
  const stats=new Map(),pool=[];
  const group=m=>{if(!stats.has(m))stats.set(m,{name:m,sets:0,planned:0,age:s.days,priority:priority(m)});return stats.get(m)};
@@ -73,13 +146,13 @@ function smartTile(){
  renderedSmartDay=today();const n=filteredCardsV2(smartCards(),true).length;
  return `<div class="panel row smartTile"><div class="smartOpen row grow"><span class="thumb small">${smartIcon}</span><span class="grow"><span class="smartTitle70"><button class="smartLaunch70" data-action="smartOpen"><strong>${smartLogo68}</strong></button>${settingHelpButton("smartInfo")}</span><span class="small muted">${n} ${exerciseCountLabel(n)}</span></span></div>${smartGear()}</div>`;
 }
-const screenLabels=()=>({smartConfig:uiText('Smart Training Einstellungen','Smart Training Settings'),smartPriority:uiText('Muskelgruppenprioritäten','Muscle group priorities'),smartOmit:uiText('Übungen','Exercises'),smartGyms:uiText('Studios','Gyms')});
+const screenLabels=()=>({smartConfig:uiText('Smart Training Einstellungen','Smart Training Settings'),smartPriority:uiText('Muskelgruppenprioritäten','Muscle group priorities'),smartOmit:uiText('Übungen','Exercises'),smartPlans:uiText('Trainingspläne','Workout plans'),smartGyms:uiText('Studios','Gyms')});
 function smartHead(title,extra='',below=''){return `<div class="sectionSticky allExerciseHead scopedExerciseHead smartHead"><div class="row"><button class="back roundBack" data-action="back" aria-label="${uiText('Zurück','Back')}">${backGlyph()}</button><h2 class="grow">${title}</h2>${extra}</div>${below}</div>`}
 function smartPane(){
  const s=smart(),labels=screenLabels(),head=smartHead(labels[state.screen]),t=uiText;
  const link=(key,text='')=>`<button class="smartRow" data-action="${key}"><span>${labels[key]}</span><span class="smartEnd">${text}<span class="chev">${backGlyph()}</span></span></button>`;
  const step=(delta)=>`<button data-action="smartStep" data-delta="${delta}" ${(delta<0?s.amount<=1:s.amount>=20)?'disabled':''} aria-label="${delta<0?t('Weniger','Less'):t('Mehr','More')}">${delta<0?'−':'+'}</button>`;
- if(state.screen==='smartConfig')return head+`<div class="panel smartPanel"><div class="smartRow smartPriorityLink"><button data-action="smartPriority">${labels.smartPriority}<span class="chev">${backGlyph()}</span></button>${settingHelpButton('smartPriority')}</div><div class="smartRow smartTime"><span><span class="periodLong">${t('Berechnungszeitraum (Tage)','Calculation period (days)')}</span><span class="periodShort">${t('Zeitraum (Tage)','Period (days)')}</span>${settingHelpButton('smartDays')}</span><div class="smartPeriods" role="group" aria-label="${t('Berechnungszeitraum in Tagen','Calculation period in days')}">${[7,14,28].map(n=>`<button type="button" data-action="smartDays" data-id="${n}" aria-pressed="${s.days===n}" aria-label="${n} ${t('Tage','days')}">${n}</button>`).join('')}</div></div><div class="smartRow"><span>${t('Übungen pro Training','Exercises per workout')}</span><div class="smartSteps">${step(-1)}<b>${s.amount}</b>${step(1)}</div></div></div><div class="panel smartPanel">${link('smartOmit',chosen(false))}${link('smartGyms',chosen(true))}</div><button class="btn full" data-action="smartOpen">${t('Trainingsplan anzeigen','View workout plan')} (${smartCards().length})</button>`;
+ if(state.screen==='smartConfig')return head+`<div class="panel smartPanel"><div class="smartRow smartPriorityLink"><button data-action="smartPriority">${labels.smartPriority}<span class="chev">${backGlyph()}</span></button>${settingHelpButton('smartPriority')}</div><div class="smartRow smartTime"><span><span class="periodLong">${t('Berechnungszeitraum (Tage)','Calculation period (days)')}</span><span class="periodShort">${t('Zeitraum (Tage)','Period (days)')}</span>${settingHelpButton('smartDays')}</span><div class="smartPeriods" role="group" aria-label="${t('Berechnungszeitraum in Tagen','Calculation period in days')}">${[7,14,28].map(n=>`<button type="button" data-action="smartDays" data-id="${n}" aria-pressed="${s.days===n}" aria-label="${n} ${t('Tage','days')}">${n}</button>`).join('')}</div></div><div class="smartRow"><span>${t('Übungen pro Training','Exercises per workout')}</span><div class="smartSteps">${step(-1)}<b>${s.amount}</b>${step(1)}</div></div></div><div class="panel smartPanel">${link('smartGyms',chosen(true))}${link('smartPlans',db.plans.filter(p=>!s.offPlans.includes(p)).length+uiText(' von ',' of ')+db.plans.length)}${link('smartOmit',chosen(false))}</div><button class="btn full" data-action="smartOpen">${t('Trainingsplan anzeigen','View workout plan')} (${smartCards().length})</button>`;
  if(state.screen==='smartPriority'){
  const levels=[t('Aus','Off'),t('Niedrig','Low'),t('Normal','Normal'),t('Hoch','High')];
  return head+'<div class="panel smartPanel">'+db.muscles.map(m=>{
@@ -87,16 +160,11 @@ function smartPane(){
  return `<button class="smartRow smartPriority" data-action="smartSetPriority" data-name="${attr(m)}"><span>${label}</span><span class="smartLevel">${levels[p]}<span class="smartBars" aria-hidden="true">${[1,2,3].map(i=>'<i class="'+(p>=i?'on':'')+'"></i>').join('')}</span></span></button>`
  }).join('')+'</div><div class="small muted smartHint">'+t('Antippen, um die Priorität zu ändern.','Tap to change priority.')+'</div>';
  }
- const gyms=state.screen==='smartGyms',items=gyms?smartStudios():filteredCardsV2(liveCards()).filter(c=>exerciseLabel(c).toLowerCase().includes(state.searchText.trim().toLowerCase())&&matchesTags(c,state.filters));
- const search=gyms?'':`<div class="exerciseSearchRow compactAllActions smartSearch"><div class="searchField">${glyph('search')}<input class="field" id="exerciseSearch" placeholder="${t('Übung suchen','Search exercises')}" aria-label="${t('Suchen','Search')}" value="${attr(state.searchText)}">${state.searchText?'<button class="compactClearSearch" data-action="clearExerciseSearch">×</button>':''}</div><button data-action="filterOpen" class="focusRound ${listFilterCount()||(state.primaryOnly&&state.tab==='muscles'&&state.category)?'selected':''}" aria-label="Filter">${glyph('filter')}${listFilterCount()?'<span class="focusFilterCount">'+listFilterCount()+'</span>':''}</button></div>${filtersUI()}`;
- return smartHead(labels[state.screen],'<span class="small muted">'+chosen(gyms)+'</span>',search)+(items.map(c=>{
- const value=gyms?c:c.id,selected=!(gyms?s.gyms:s.omit).includes(value);
- return `<button class="panel row smartChoice" data-action="smartSelect" data-name="${attr(value)}" aria-pressed="${selected}">${gyms?'':thumb(c.photo,true)}<span class="grow"><strong>${esc(gyms?studioLabel(c):exerciseLabel(c))}</strong>${gyms?'':'<span class="tags">'+tags(c)+'</span>'}</span><span class="check assignCheck ${selected?'assigned':'unassigned'}">${selected?'✓':'○'}</span></button>`
- }).join('')||'<p class="muted">'+t('Keine Treffer','No matches')+'</p>');
+ return selection74()
 }
 function chosen(gyms){
- const list=gyms?smartStudios():liveCards().map(c=>c.id),off=gyms?smart().gyms:smart().omit;
- return list.filter(x=>!off.includes(x)).length+uiText(' von ',' of ')+list.length;
+ const list=gyms?smartStudios():liveCards();
+ return list.filter(x=>gyms?!smart().gyms.includes(x):assigned74(x)).length+uiText(' von ',' of ')+list.length
 }
 let renderedSmartDay='';
 function smartList(){
@@ -121,12 +189,13 @@ function smartAction(a,el){
  }else if(a==='smartConfig'){
  previousList={screen:state.screen,category:state.category,searchText:state.searchText,filterOpen:state.filterOpen};
  state.categorySortOpen=false;state.categorySortEditing=false;state.menuOpen=false;show('smartConfig');return;
- }else if(screenLabels()[a]){
+ }else if(screenLabels()[a]){resetSelection74();
  state.searchText='';state.filterOpen=false;show(a);return;
  }else if(a==='smartSetPriority'){s.priorities['m:'+name]=(priority(name)+1)%4}
  else if(a==='smartStep')s.amount=Math.min(20,Math.max(1,s.amount+Number(el.dataset.delta)));
  else if(a==='smartDays'&&[7,14,28].includes(id))s.days=id;
- else if(a==='smartSelect'){if(state.screen==='smartGyms')s.gyms=toggle(s.gyms,name);else s.omit=toggle(s.omit,+name)}
+ else if(a==='smartFilter74'){if(id!==filter74){filter74=id;snapshot74=null;render(true);window.scrollTo(0,0)}return}
+ else if(a==='smartSelect')toggle74(name);
  if(a!=='smartSwitch'&&JSON.stringify(s)!==old)delete s.session;if(!save())db.smart=JSON.parse(old);render();
 }
 
@@ -146,7 +215,7 @@ function switchSimple(){
  render()
 }
 function simpleChanges(d){return Array.isArray(d.valueChanges)?d.valueChanges:[]}
-function isImprovement(p,v){
+function isImprovement(p,v,d){if(d?.assisted)return +v.weight<+p.weight||(+v.weight===+p.weight&&+v.reps>+p.reps);
  return +v.weight>+p.weight||(+v.weight===+p.weight&&+v.reps>+p.reps)
 }
 function storeSimple(d,rows,perSet){
@@ -159,7 +228,7 @@ function storeSimple(d,rows,perSet){
  rows.forEach((v,i)=>{
   if(!usableRow(base[i]))base[i]=copyPair(usableRow(before[i])?before[i]:v);
   const p=base[i];
-  if(usableRow(p)&&usableRow(v)&&isImprovement(p,v))changed.push({set:perSet?i+1:null,from:normalized([p])[0],to:normalized([v])[0]});
+  if(usableRow(p)&&usableRow(v)&&isImprovement(p,v,d))changed.push({set:perSet?i+1:null,from:normalized([p])[0],to:normalized([v])[0]});
  });
  d.dayBase58={date:today(),unit,rows:base};
  d.trainingValues=copyPair(rows[0]);
@@ -225,8 +294,8 @@ function applyChange(remove=false){
   if(rows.some(x=>!usableRow(x.from)||!usableRow(x.to))){
    draft.error=uiText('Bitte prüfe Gewicht und Wiederholungen.','Check the weight and repetitions.');render();return
   }
-  if(rows.some(x=>!isImprovement(x.from,x.to))){
-   draft.error=uiText('Erhöhe das Gewicht oder bei gleichem Gewicht die Wiederholungen.','Increase the weight or do more reps at the same weight.');render();return
+  if(rows.some(x=>!isImprovement(x.from,x.to,d))){
+   draft.error=d.assisted?uiText('Reduziere die Unterstützung oder erhöhe bei gleicher Unterstützung die Wiederholungen.','Reduce assistance or increase reps at the same assistance.'):uiText('Erhöhe das Gewicht oder bei gleichem Gewicht die Wiederholungen.','Increase the weight or do more reps at the same weight.');render();return
   }
  }
  const old={valueChanges:d.valueChanges,trainingValues:d.trainingValues,satzwerte:d.satzwerte};
@@ -276,7 +345,7 @@ function lastImprovement(d,allSets){
   if(h.changed){
    const gain=allSets?h.changed[0]:h.changed.find(x=>!x.set||x.set===1);
    if(gain){
-    const heavier=gain.to.weight>gain.from.weight;
+    const heavier=d.assisted?gain.to.weight<gain.from.weight:gain.to.weight>gain.from.weight;
     return {since,amount:heavier?gain.to.weight-gain.from.weight:gain.to.reps-gain.from.reps,unit:heavier?unitOf(h):uiText('Wdh.','reps')}
    }
    continue
@@ -350,13 +419,19 @@ function attachStart08(d,h,existing){
  }
  delete d.start08;
 }
-function progress(current,prior){
+function progress(current,prior,variant){
  prior??=current.start08;
  const prev=unitOf(current)===unitOf(prior)?pastRows(prior):[];
- return (historical(current)?pastRows(current):[copyPair(current)]).map((r,i)=>{
-  const p=prev[i];if(!p)return '';
-  const extra=Number((r.weight-p.weight).toFixed(4));
-  if(extra>0)return '+'+extra.toLocaleString(language==='de'?'de-AT':'en-US',{maximumFractionDigits:4})+' '+unitOf(current);
+ const assisted=variant?.assisted??current.assisted74??db.devices.some(x=>x.assisted&&x.history.includes(current));
+ const single=!historical(current);
+ const best=single&&historical(prior)&&prev.length?prev.reduce((a,b)=>{
+  const change=(b.weight-a.weight)*(assisted?-1:1);
+  return change>0||(change===0&&b.reps>a.reps)?b:a
+ }):null;
+ return (single?[copyPair(current)]:pastRows(current)).map((r,i)=>{
+  const p=best??prev[i];if(!p)return '';
+  const extra=Number(((assisted?-1:1)*(r.weight-p.weight)).toFixed(4));
+  if(extra>0)return (assisted?'−':'+')+extra.toLocaleString(language==='de'?'de-AT':'en-US',{maximumFractionDigits:4})+' '+unitOf(current);
   if(extra===0&&Number(r.reps)>Number(p.reps))return '+'+(r.reps-p.reps)+uiText(' Wdh.',' reps');
   return ''
  })
@@ -407,7 +482,7 @@ function focusBubble(i,gain){
 function completedLabel(d,h){
  const label=uiText('✓ Heute erledigt','✓ Completed today');
  if(!h||multi(d)||(historical(h)&&h.rows.length>1))return label;
- const gain=progress(h,priorFor(d,h))[0];
+ const gain=progress(h,priorFor(d,h),d)[0];
  if(!gain)return label;
  return label+'<button type="button" class="focusGain todayGain" data-action="focusGain" aria-pressed="false" aria-label="'+attr(uiText('Steigerung ','Increase ')+gain)+'"><span aria-hidden="true">↗</span><span class="todayDelta">'+esc(gain)+'</span></button>'
 }
@@ -469,7 +544,7 @@ function storeRows(d,record,fromFocus){
   const day=today(),existing=d.history.find(x=>x.date===day);
   const h={date:day,recordedAt:existing?existing.recordedAt:Date.now(),recorded:existing?.recorded,unit:unitOf(d),sets:next.length,...next[0],rows:next.map(copyPair),planned:existing?!!existing.planned:!!d.plannedNext};
   attachStart08(d,h,existing);
-  if(progress(h,priorFor(d,h)).some(Boolean))d.plannedNext=false;
+  if(progress(h,priorFor(d,h),d).some(Boolean))d.plannedNext=false;
   d.history=[...d.history.filter(x=>x.date!==day),h];
  }
  if(!save()){Object.assign(d,old);state.noticeDeviceId=d.id;render();return}
@@ -481,7 +556,7 @@ function saveRowHistory(){
  const d=device(state.deviceId),h=d.history.find(x=>x.date===state.editDate);
  if(!rowEdit.rows.every(usableRow)){state.notice=uiText('Bitte alle Satzwerte prüfen.','Check all set values.');render();return}
  const rows=normalized(rowEdit.rows),follow=h===last(d)&&sameRows(working(d),pastRows(h)),old={...d};
- if(h===last(d)&&progress({...h,rows},priorFor(d,h)).some(Boolean))d.plannedNext=false;
+ if(h===last(d)&&progress({...h,rows,assisted74:!!d.assisted},priorFor(d,h)).some(Boolean))d.plannedNext=false;
  d.history=d.history.map(x=>x===h?{...x,...rows[0],sets:rows.length,rows}:x);
  if(follow){d.trainingValues=copyPair(rows[0]);d.satzwerte=rows.map(copyPair)}
  if(!save()){Object.assign(d,old);render();return}
@@ -546,10 +621,130 @@ const defaultUnit=()=>db.defaultUnit==='lb'?'lb':'kg';
 const statsView={overview:false,load:false};
 const state={loadSort:0,primaryOnly:false,loadDetail:null,loadEdit:false,categorySortOpen:false,allSortOpen:false,allSortDraft:null,tab:'all',category:null,screen:'home',manage:false,addingCategory:false,filterOpen:false,filters:[],searchOpen:false,searchText:'',sorting:false,cardId:null,deviceId:null,cardDraft:null,deviceDraft:null,editing:false,editingName:null,categoryName:'',studioName:'',openLog:null,logWeight:'',logReps:'',logPlanned:false,editDate:null,notes:'',confirm:null,notice:'',noticeDeviceId:null,photoTarget:null,zoomPhoto:null,menuOpen:false,cardOrigin:null,expandedLogDays:[],statsMode:'week',statsYear:new Date().getFullYear(),statsSelected:null,statsMetric:'trainings',statsFilterOpen:false,statsAutoScroll:true};
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),attr=esc;
+const auto74=(()=>{
+ const pref='gymcards-auto-v1',name='gymcards-backups-v1';
+ let enabled=false,conn,opening,job,baseline,timer,error='',dialog,revision=0,writing=0;
+ try{enabled=localStorage.getItem(pref)==='1'}catch{}
+ const open=()=>conn?Promise.resolve(conn):opening??=new Promise((resolve,reject)=>{
+  const req=indexedDB.open(name,1);
+  req.onupgradeneeded=()=>{req.result.createObjectStore('copies');req.result.createObjectStore('index')};
+  req.onsuccess=()=>{conn=req.result;conn.onversionchange=()=>{conn.close();conn=null;opening=null};resolve(conn)};
+  req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('blocked'))
+ }).catch(e=>{opening=null;throw e});
+ function tx(mode,fn){
+  return new Promise((resolve,reject)=>{
+   const t=conn.transaction(['copies','index'],mode),data=t.objectStore('copies'),meta=t.objectStore('index');
+   let result;t.oncomplete=()=>resolve(result);t.onabort=()=>reject(t.error||Error('aborted'));
+   try{fn(data,meta,v=>result=v)}catch(e){t.abort();reject(e)}
+  })
+ }
+ function write(x){
+  const payload=new Blob([JSON.stringify({app:'GymCards',exportedAt:x.at,data:validate70(JSON.parse(x.json))})],{type:'application/json'});
+  const meta={id:x.id,at:x.at,size:payload.size};
+  const go=()=>tx('readwrite',(data,index)=>{
+   const r=index.getAllKeys();
+   r.onsuccess=()=>{
+    const days=[...new Set([...r.result,meta.id])].filter(k=>k.startsWith('day:')).sort();
+    for(const k of days.slice(0,-7)){index.delete(k);data.delete(k)}
+    if(!meta.id.startsWith('day:')||days.slice(-7).includes(meta.id)){data.put(payload,meta.id);index.put(meta,meta.id)}
+   }
+  });
+  return conn?go():open().then(go)
+ }
+ const warning=()=>uiText('Lokale Sicherung fehlgeschlagen. Prüfe den freien Speicher und exportiere ein manuelles Backup.','Backup failed. Check free space and export a manual backup.');
+ function fail(){error=warning();state.notice=error;refresh();if(!dialog?.open)render()}
+ async function flush(){
+  if(!job)return;
+  clearTimeout(timer);
+  const x=job;job=null;writing++;
+  try{await write(x);error=''}catch{if(!job&&enabled&&x.rev===revision)job=x;fail()}finally{writing--;refresh()}
+ }
+ function changed(json,day){
+  if(!enabled)return;
+  if(!json||json===baseline)return;
+  const id='day:'+day;if(job&&job.id!==id)flush();
+  baseline=json;job={json,id,at:new Date().toISOString(),rev:++revision};
+  clearTimeout(timer);timer=setTimeout(flush,30000);refresh()
+ }
+ function start(){
+  if(enabled){baseline=JSON.stringify(db);open().catch(fail)}
+ }
+ async function toggleAuto(){
+  try{
+   if(!enabled)await open();
+   if(enabled&&job)await flush();
+   if(job&&error)return;
+   localStorage.setItem(pref,enabled?'0':'1');enabled=!enabled;error='';baseline=enabled?JSON.stringify(db):null;
+   render();refresh()
+  }catch{fail()}
+ }
+ async function before(id){
+  if(!enabled)return;
+  try{
+   const json=JSON.stringify(db);
+   await write({id,at:new Date().toISOString(),json});
+   clearTimeout(timer);job=null;revision++;baseline=json
+  }catch(e){fail();throw e}
+ }
+ function switchUI(){return unitSwitch(uiText('Auto-Backup','Auto backup'),uiText('Aus','Off'),uiText('Ein','On'),enabled,'autoSwitch74')}
+ const labels=()=>language==='en'?{import:'Before import',reset:'Before reset',restore:'Before restore'}:{import:'Vor Import',reset:'Vor Zurücksetzen',restore:'Vor Wiederherstellung'};
+ async function load(id){
+  const blob=await tx('readonly',(data,index,done)=>{const r=data.get(id);r.onsuccess=()=>done(r.result)});
+  if(!blob)throw Error('missing');return blob
+ }
+ async function use(meta,restore){
+  try{
+   const blob=await load(meta.id);
+   if(!restore){
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='GymCards-'+meta.id.replace(':','-')+'-'+meta.at.slice(0,10)+'.json';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return
+   }
+   const incoming=validate70(JSON.parse(await blob.text()).data);
+   initCategoryDefaults(incoming);initSetDefaults(incoming);captureSessions(incoming);reserveIds(incoming);
+   if(!confirm(uiText('Sicherung vom '+stamp(meta.at)+' laden? Die aktuellen Daten werden ersetzt.'+(enabled?' Der bisherige Stand wird vorher separat gesichert.':''),'Restore '+stamp(meta.at)+'? This replaces your current data.'+(enabled?' A separate copy will be saved first.':''))))return;
+   const box=dialog;box.inert=true;
+   try{await before('restore');await auto74.saveState(incoming)}finally{box.inert=false}
+   box.close();db=incoming;focus.active=false;resetTrainingSwaps();clearWorkout70();focus.expanded.clear();extras69=[];added69.clear();focusBuffers.clear();focus.drafts.clear();listGyms=[];state.filters=[];state.primaryOnly=false;state.openLog=null;state.allSortDraft=null;
+   previousList=null;menuOriginV2=null;state.menuOpen=false;state.category=null;state.tab='all';state.screen='home';state.confirm=null;state.editDate=null;state.allSortOpen=false;state.loadDetail=null;state.expandedLogDays=[];rowEdit=changeEdit=null;
+   channel58?.postMessage('resetAll68');state.notice=uiText('Sicherung wiederhergestellt.','Backup restored.');render(true);window.scrollTo(0,0)
+  }catch{fail()}
+ }
+ const stamp=value=>new Date(value).toLocaleString('de-AT',{dateStyle:'medium',timeStyle:'short'});
+ async function refresh(){
+  const box=dialog;if(!box?.open)return;
+  const token=++box.serial;
+  const content=box.querySelector('.autoContent');
+  const status=error||(writing?uiText('Sicherung läuft …','Saving …'):job?uiText('Änderungen werden gleich gesichert.','Backup pending.'):'');
+  content.innerHTML=status?'<p class="small">'+esc(status)+'</p>':'';
+  try{
+   await open();
+   const list=await tx('readonly',(d,i,done)=>{const r=i.getAll();r.onsuccess=()=>done(r.result)});
+   if(!box.open||box.serial!==token)return;
+   for(const meta of list.sort((a,b)=>b.at.localeCompare(a.at))){
+    const row=document.createElement('section');row.innerHTML='<strong>'+esc(labels()[meta.id]||uiText('Tagessicherung','Daily backup'))+'</strong><div class="small muted">'+esc(stamp(meta.at))+' · '+Math.ceil(meta.size/1024)+' KB</div><div><button>Export</button><button>'+uiText('Wiederherstellen','Restore')+'</button></div>';
+    row.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>use(meta,!!i));content.append(row)
+   }
+   if(!list.length)content.insertAdjacentHTML('beforeend','<section class="small muted">'+uiText('Noch keine Sicherung vorhanden.','No backups yet.')+'</section>')
+  }catch{content.insertAdjacentHTML('beforeend','<p>'+uiText('Lokaler Speicher ist hier nicht verfügbar.','Local storage is unavailable.')+'</p>')}
+ }
+ function showList(){
+  const box=modal58(uiText('Automatische Sicherungen','Automatic backups'),'<div class="autoContent"></div><p class="small">'+uiText('Nur auf diesem Gerät. Für eine Kopie außerhalb der App nutze „Export“.','Stored on this device only. Use Export to keep a separate copy.')+'</p>',[],'autoList74');
+  dialog=box;box.serial=0;box.querySelector('.btn').textContent=uiText('Schließen','Close');refresh()
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
+ window.addEventListener('pagehide',flush);
+ function saveState(value){
+  let copy,day;
+  if(enabled){try{day=today();copy=JSON.stringify(value)}catch{fail()}}
+  return transaction58(true,value).then(()=>{if(copy)try{changed(copy,day);if(document.hidden)flush()}catch{fail()}})
+ }
+ return {start,saveState,before,showList,toggleAuto,switchUI}
+})();
+
 const save=(simpleValuesChanged=false)=>{try{
  captureSessions();
  const token=simpleValuesChanged===true&&simpleMode()&&reminder().enabled!==false?{day:today(),generation:backupGeneration}:null;
- transaction58(true,db).then(()=>{
+ auto74.saveState(db).then(()=>{
   if(token&&token.generation===backupGeneration)noteRecording(token.day);
   channel58?.postMessage('update')
  }).catch(storageError58);return true}catch(e){storageError58(e);return false}};
@@ -1354,7 +1549,7 @@ function eligibleSwapDevices(){
 }
 function swapPool(order,done){
  const devices=eligibleSwapDevices(),blocked=new Set([...order,...done]);
- const omitted=inSmart()?new Set(smart().omit):null;
+ const omitted=inSmart()?new Set(liveCards().filter(c=>!assigned74(c)).map(c=>c.id)):null;
  const options=liveCards().filter(c=>!blocked.has(c.id)&&!omitted?.has(c.id)&&devices.has(c.id));
  return {devices,options};
 }
@@ -1526,14 +1721,24 @@ function pageBackBar(){if(state.screen==='about')return '';
  return '<div class="sectionSticky pageBack'+(exerciseTitle?' exerciseHeading':'')+'">'+backUI()+(title?'<h1>'+esc(title)+'</h1>':'')+(state.screen==='studios'?studioField():'')+'</div>'
 }
 const backUI=()=>state.screen!=='home'?`<button class="back roundBack" data-action="back" aria-label="${uiText('Zurück','Back')}">${backGlyph()}</button>`:'';
-const menuUI=()=>state.menuOpen?`<div class="mainMenu compactMenu">
-<button data-action="studios">${glyph('gym')}${uiText('Studios verwalten','Manage gyms')}</button>
-<button data-action="settings">${glyph('settings')}${uiText('Einstellungen','Settings')}</button>
-<div class="backupRow">${glyph('backup')}<span>Backup</span>${settingHelpButton('backupInfo')}
-<div class="backupChoices"><button data-action="import">Import</button><button data-action="export">Export</button></div></div>
-<div class="backupRow archiveMenuRow"><button data-action="vaultOpen">${archiveIcon()}${uiText('Archiv','Archive')}</button>${settingHelpButton('archiveInfo')}</div>
+let unfold74=false;
+const menuUI=()=>{
+ if(!state.menuOpen)return '';
+ const studios=`<button data-action="studios">${glyph('gym')}${uiText('Studios verwalten','Manage gyms')}</button>`,settings=`<button data-action="settings">${glyph('settings')}${uiText('Einstellungen','Settings')}</button>`;
+
+ const choices=`<div class="backupChoices"><button data-action="import">Import</button><button data-action="export">Export</button></div>`;
+ return `<div class="mainMenu compactMenu styleB">
+${settings}${studios}<div class="backupRow archiveMenuRow"><button data-action="vaultOpen">${archiveIcon()}${uiText('Archiv','Archive')}</button>${settingHelpButton('archiveInfo')}</div>
+<div class="backupBlock74">
+<button type="button" class="backupRow foldBackup74" aria-controls="backupDetails74" aria-expanded="${unfold74}" data-action="unfold74">${glyph('backup')}<span>Backup</span><svg width="18" height="18" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 6 6-6 6"/></svg></button>
+<div id="backupDetails74" ${unfold74?'':'hidden'}>
+<div class="backupRow files74"><span>${uiText('Datei','File')}</span>${settingHelpButton('backupInfo')}${choices}</div>
+${auto74.switchUI()}
+<button type="button" class="copies74" data-action="autoList74">${uiText('Sicherungen anzeigen','View backups')}<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div></div>
 <button data-action="guide">${glyph('help')}${uiText('Anleitung','User guide')}</button>
-<button data-action="about"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>${uiText('Über die App','About the app')}</button></div>`:'';
+<button data-action="about"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>${uiText('Über die App','About the app')}</button></div>`;
+};
 const isoWeekInfo=date=>{const d=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()));d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const y=d.getUTCFullYear(),first=new Date(Date.UTC(y,0,1));return {year:y,week:Math.ceil((((d-first)/86400000)+1)/7)}};
 const weekCount=y=>isoWeekInfo(new Date(Date.UTC(y,11,28))).week;
 const statsUI=days=>{
@@ -1715,8 +1920,8 @@ function photoMenu72(id){
   };
   el.click()
  };
- if(iosVariant73()&&!d.photo)return choose(false);
- const options=iosVariant73()?[[uiText('Foto ersetzen','Replace photo'),()=>choose(false)]]:[[uiText('Kamera','Camera'),()=>choose(true)],[uiText('Mediathek','Photo library'),()=>choose(false),'secondary']];
+
+ const options=iosVariant73()?[[d.photo?uiText('Foto ersetzen','Replace photo'):uiText('Foto hinzufügen','Add photo'),()=>choose(false)]]:[[uiText('Kamera','Camera'),()=>choose(true)],[uiText('Mediathek','Photo library'),()=>choose(false),'secondary']];
  if(d.photo)options.push([uiText('Foto entfernen','Remove photo'),()=>modal58(uiText('Foto entfernen?','Remove photo?'),'<p>'+esc(variantLabel68(d))+'</p>',[[uiText('Entfernen','Remove'),()=>{d.photo=null;save();render()},'danger']]),'danger']);
  modal58(iosVariant73()?uiText('Variantenfoto','Variant photo'):d.photo?uiText('Foto ersetzen','Replace photo'):uiText('Foto hinzufügen','Add photo'),'<p class="muted">'+esc(variantLabel68(d))+'</p>',options)
 }
@@ -1725,21 +1930,12 @@ function cancel72(){clearTimeout(hold72?.timer);hold72=null}
 window.addEventListener('pointerdown',e=>{
  cancel72();block72=0;
  const t=e.target.closest('[data-variant72]');if(!t||!e.isPrimary||e.button!==0)return;
- // Request the native picker on release, within the iOS user gesture.
- if(iosVariant73()&&!device(+t.dataset.variant72)?.photo){
-  hold72={x:e.clientX,y:e.clientY,id:e.pointerId,target:t,start:performance.now()};return
- }
  hold72={x:e.clientX,y:e.clientY,id:e.pointerId,timer:setTimeout(()=>{
   cancel72();if(!t.isConnected)return;block72=performance.now()+900;photoMenu72(+t.dataset.variant72)
  },520)}
 },true);
 window.addEventListener('pointermove',e=>{if(hold72&&Math.hypot(e.clientX-hold72.x,e.clientY-hold72.y)>10)cancel72()},true);
-window.addEventListener('pointerup',e=>{
- const h=hold72;if(!h||h.id!==e.pointerId)return;
- cancel72();
- if(!h.target?.isConnected||performance.now()-h.start<520||Math.hypot(e.clientX-h.x,e.clientY-h.y)>10)return;
- photoMenu72(+h.target.dataset.variant72);block72=performance.now()+900
-},true);
+window.addEventListener('pointerup',cancel72,true);
 for(const event of ['pointercancel','scroll','blur','pagehide'])window.addEventListener(event,cancel72,true);
 for(const event of ['dragstart','contextmenu'])window.addEventListener(event,e=>{if(e.target.closest('[data-variant72]'))e.preventDefault()},true);
 window.addEventListener('click',e=>{
@@ -1773,10 +1969,10 @@ const saveGlyph=()=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="
 const trashGlyph=()=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
 const cameraGlyph=()=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v15H3z"/><circle cx="12" cy="13" r="4"/></svg>';
 const photoForm=(photo,target)=>`<div class="line compactFormLine"></div><div class="row compactPhotoRow">${thumb(photo,true,false,target==='device')}<div class="grow actions"><button class="btn secondary photoChooseBtn" data-action="photo:${target}">${cameraGlyph()}${uiText('Foto wählen','Choose photo')}</button>${photo?button(uiText('Entfernen','Remove'),'removePhoto:'+target,'danger'):''}</div></div><div class="line compactFormLine"></div>`;
-const formActions=(target)=>`<div class="compactFormActions">${state.editing&&!draft69?`<button class="formRound deleteFormIcon" data-action="delete${target}" aria-label="${target==='Card'?uiText('Übung löschen','Delete exercise'):uiText('Variante löschen','Delete variant')}">${trashGlyph()}</button><button type="button" class="formRound" data-action="vaultStore" data-kind="${target==='Card'?'card':'device'}" data-id="${target==='Card'?state.cardId:state.deviceId}" aria-label="${uiText('Archivieren','Archive')}">${archiveIcon()}</button>`:''}<button class="formRound formSaveIcon" data-action="save${target}" aria-label="${uiText('Speichern','Save')}">${saveGlyph()}</button></div>`;
+const formActions=(target)=>`<div class="compactFormActions">${state.editing&&!draft69?`<button class="formRound deleteFormIcon" data-action="delete${target}" aria-label="${target==='Card'?uiText('Übung löschen','Delete exercise'):uiText('Variante löschen','Delete variant')}">${trashGlyph()}</button><button type="button" class="formRound" data-action="vaultStore" data-kind="${target==='Card'?'card':'device'}" data-id="${target==='Card'?state.cardId:state.deviceId}" aria-label="${uiText('Archivieren','Archive')}">${archiveIcon()}</button>${target==='Device'?`<button type="button" class="formRound" data-action="relocate74" aria-label="${uiText('Variante verschieben','Move variant')}" title="${uiText('Variante verschieben','Move variant')}"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9V4h7l3 3h8v13H3v-4M2 12h12m-4-4 4 4-4 4"/></svg></button>`:''}`:''}<button class="formRound formSaveIcon" data-action="save${target}" aria-label="${uiText('Speichern','Save')}">${saveGlyph()}</button></div>`;
 const tagChooser=(label,k,selected)=>k==='muscles'&&db.muscleRoles?'<div class="formlabel">'+label+'</div><div class="tags">'+db.muscles.map(draftMuscle).join('')+'</div>'+roleLegend():`<div class="formlabel">${label}</div><div class="tags">${db[k].map(t=>`<button class="tag choose ${selected.includes(t)?'on':''}" data-action="draftTag" data-key="${k}" data-name="${attr(t)}">${esc(categoryLabel(t,k))}</button>`).join('')}</div>`;
 const cardForm=()=>{const d=state.cardDraft;return `<div class="panel compactEditForm"><label class="formlabel" for="cardName">${uiText('Übungsname','Exercise name')}</label><input id="cardName" class="field" value="${attr(variantLabel68(d))}" placeholder="${uiText('z. B. Brustpresse','e.g. Chest press')}">${tagChooser(uiText('Muskelgruppen','Muscle groups'),'muscles',d.muscles)}${pending69?'':tagChooser(uiText('Trainingspläne','Workout plans'),'plans',d.plans)}${photoForm(d.photo,'card')}${formActions('Card')}</div>`};
-const deviceForm=()=>{const d=state.deviceDraft;return `<div class="panel compactEditForm">${direct69?'<h3 style="margin:0 0 15px">'+esc(exerciseLabel(card(direct69)))+'</h3>':''}<label class="formlabel" for="deviceName">${uiText('Variantenname','Variant name')}</label><input id="deviceName" class="field" value="${attr(variantLabel68(d))}" placeholder="${uiText('Variantenname','Variant name')}"><label class="formlabel" for="deviceStudio">${uiText('Studio / Zuordnung','Gym / Assignment')}</label><select class="field" id="deviceStudio">${['Studioübergreifend',...db.studios].map(s=>`<option value="${attr(s)}" ${d.studio===s?'selected':''}>${esc(studioLabel(s))}</option>`).join('')}</select>${unitSwitch(uiText('Gewichtseinheit','Weight unit'),'kg','lb',unitOf(d)==='lb','deviceUnit')}${photoForm(d.photo,'device')}${formActions('Device')}</div>`};
+const deviceForm=()=>{const d=state.deviceDraft;return `<div class="panel compactEditForm">${direct69?'<h3 style="margin:0 0 15px">'+esc(exerciseLabel(card(direct69)))+'</h3>':''}<label class="formlabel" for="deviceName">${uiText('Variantenname','Variant name')}</label><input id="deviceName" class="field" value="${attr(variantLabel68(d))}" placeholder="${uiText('Variantenname','Variant name')}"><label class="formlabel" for="deviceStudio">${uiText('Studio / Zuordnung','Gym / Assignment')}</label><select class="field" id="deviceStudio">${['Studioübergreifend',...db.studios].map(s=>`<option value="${attr(s)}" ${d.studio===s?'selected':''}>${esc(studioLabel(s))}</option>`).join('')}</select><div class="weightOptions74">${unitSwitch(uiText('Gewichtseinheit','Weight unit'),'kg','lb',unitOf(d)==='lb','deviceUnit')}${assistSwitch74(d)}</div>${photoForm(d.photo,'device')}${formActions('Device')}</div>`};
 const recordSymbol=done=>`<span class="focusRecord" aria-hidden="true">${done?'✓':'<i></i>'}</span>`;
 const valueEditGlyph=()=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h7m4 0h7M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>';
 const deviceUI=d=>{const h=last(d),done=!simpleMode()&&d.history.some(x=>x.date===today()),editing=state.openLog===d.id,pending=!!d.plannedNext,v=trainingValues(d),recorded=focusRecorded(d.history.find(x=>x.date===today()),v,d);
@@ -1792,7 +1988,115 @@ const studioReset=reduced?`<button class="cardStudioReset" data-action="clearCar
 const count=`<span class="cardVariantCount">${shown} ${uiText('von','of')} ${variants.length}</span>`;
 return `<div class="panel cardDetailSummary"><div class="row">${thumb(c.photo)}<div class="grow"><div class="row cardDetailName"><div class="cardname grow">${esc(exerciseLabel(c))}</div><button class="iconBtn" data-action="editCard" aria-label="${uiText('Übung bearbeiten','Edit exercise')}">${glyph('edit')}</button></div><div class="tags">${tags(c)}</div></div></div></div><div class="sectionSticky cardDetailSticky cardDetailNav">${backUI()}<div class="variantsHeading"><h2>${uiText('Varianten','Variants')}</h2>${count}${studioReset}<span class="small muted compactCardName">${esc(exerciseLabel(c))}</span><button class="glassAdd03" data-label="${uiText('Variante','Variant')}" data-action="newDevice" aria-label="${uiText('Variante hinzufügen','Add variant')}"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>${studios.map(s=>{const a=liveDevices().filter(d=>d.card===c.id&&d.studio===s&&visibleVariant(d));return a.length?`<div class="sectionLabel">${esc(studioLabel(s))}</div>${a.map(deviceUI).join('')}`:''}).join('')}${liveDevices().some(d=>d.card===c.id)&&listGymFilter().length&&!liveDevices().some(d=>d.card===c.id&&visibleVariant(d))?uiText('<div class="panel empty">Keine Variante für den aktuellen Studiofilter.</div>','<div class="panel empty">No variants match your gym filter.</div>'):liveDevices().every(d=>d.card!==c.id)?uiText('<div class="panel empty">Noch keine Varianten. Füge die erste Variante hinzu.</div>','<div class="panel empty">No variants yet. Add your first variant.</div>'):''}`};
 const historyIncrease=(h,previous)=>progress(h,previous)[0];
-const historyUI=()=>{const d=device(state.deviceId);if(!d)return '';return `${uiText("<p class=\"muted small\">","<p class=\"muted small\">")}${esc(variantLabel68(d))} · ${esc(studioLabel(d.studio))}</p>${variantTimeline(d).map((h,i,entries)=>h.changed?changePanel(d,h):`<div class="panel"><div class="row"><div class="grow"><div class="small muted">${dateFmt(h.date)}</div>${historical(h)?loggedPairs(h,asPrior(entries[i+1])):`<strong>${h.weight} ${unitOf(h)} × ${h.reps}${uiText(' Wdh.',' Reps')}</strong>${historySets(h)}${historyIncrease(h,asPrior(entries[i+1]))?`<div class="status tiny">↗ ${esc(historyIncrease(h,asPrior(entries[i+1])))}</div>`:''}`}</div><button class="iconBtn" data-action="editHistory" data-date="${h.date}" aria-label="${uiText('Bearbeiten','Edit')}">${glyph('edit')}</button></div>${state.editDate===h.date?`${historical(h)?`<div class="line"></div>${rowFields(d,'history',h)}`:`${uiText("<div class=\"line\"></div><div class=\"small muted\">Datum kann nicht verändert werden.</div><div class=\"grid2\"><div><label class=\"formlabel\">Gewicht (","<div class=\"line\"></div><div class=\"small muted\">The date cannot be changed.</div><div class=\"grid2\"><div><label class=\"formlabel\">Weight (")}${unitOf(h)})</label><input id="logWeight" class="field" type="number" min="0" step="any" value="${attr(state.logWeight)}${uiText("\"></div><div><label class=\"formlabel\">Wdh.</label><input id=\"logReps\" class=\"field\" type=\"number\" min=\"1\" step=\"1\" value=\"","\"></div><div><label class=\"formlabel\">Reps</label><input id=\"logReps\" class=\"field\" type=\"number\" min=\"1\" step=\"1\" value=\"")}${attr(state.logReps)}${uiText("\"></div></div>","\"></div></div>")}`}<div style="height:15px"></div>${button(uiText("Änderungen speichern","Save changes"),'saveHistory','full')}<div class="space"></div>${button(uiText("Eintrag löschen","Delete entry"),'deleteHistory','danger full')}`:''}</div>`).join('')||uiText("<div class=\"panel empty\">Noch keine Einträge.</div>","<div class=\"panel empty\">No entries yet.</div>")}${simpleMode()?uiText('<p class="small muted">Hier siehst du deine Steigerungen im Simple Mode.</p>','<p class="small muted">Your Simple Mode increases appear here.</p>'):uiText("<p class=\"small muted\">Neue Einträge sind nur für heute möglich. Das Datum vorhandener Einträge bleibt unverändert.</p>","<p class=\"small muted\">New entries can only be recorded for today. Existing entry dates remain unchanged.</p>")}`};
+function calendarTicks74(from,to){
+ const day=86400000,span=(to-from)/day,a=new Date(from),b=new Date(to),ticks=[];
+ const month=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+ const months=language==='de'?month:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ if(span<=42){
+  const first=from-((a.getUTCDay()+6)%7)*day;
+  for(let m=first;m<=to;m+=7*day){
+   const x=(Math.max(m,from)+Math.min(m+6*day,to))/2;
+   ticks.push({time:x,label:(language==='de'?'KW ':'W ')+isoWeekInfo(new Date(m)).week})
+  }
+ }else{
+  const begin=a.getUTCFullYear()*12+a.getUTCMonth(),end=b.getUTCFullYear()*12+b.getUTCMonth();
+  const stride=span<=191?1:span<=375?3:span<=730?6:12*Math.ceil((end-begin)/60);
+  for(let m=Math.ceil(begin/stride)*stride;m<=end;m+=stride){
+   const year=Math.floor(m/12),time=Date.UTC(year,m%12,1);
+   if(time<from)continue;
+   ticks.push({time,label:stride>=12?String(year):months[m%12]+(stride===6||stride===3&&m%12===0?' '+String(year).slice(-2):'')})
+  }
+ }
+ return ticks
+}
+const chart74={open:false,metric:0,period:2};
+function start74(day,period){
+ if(period===5)return '';
+ if(!period)return day.slice(0,4)+'-01-01';
+ const [y,m,d]=day.split('-').map(Number),month=m-1-[0,1,3,6,12][period];
+ return new Date(Date.UTC(y,month,Math.min(d,new Date(Date.UTC(y,month+1,0)).getUTCDate()))).toISOString().slice(0,10)
+}
+function historyChart74(d){
+ if(simpleMode())return '';
+ const t=uiText,{open,period}=chart74,unit=unitOf(d),start=start74(today(),period);
+ const title='<div class="statsHead"><button type="button" class="statsFold" data-action="progress74" aria-expanded="'+open+'"><span class="trend74"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M6 15l5-6 4 3 6-8"/></svg><strong>'+t('Fortschritt','Progress')+'</strong></span>'+expandChevron(open)+'</button></div>';
+ const wrap=body=>'<section class="panel statsPanel progress74">'+title+body+'</section>';
+ if(!open)return wrap('');
+ const usable=d.history.flatMap(h=>pastRows(h).filter(usableRow));
+ const assisted=!!d.assisted,bodyweight=!assisted&&usable.length>0&&usable.every(r=>Number(r.weight)===0);
+ const metric=bodyweight&&chart74.metric===0?2:chart74.metric;
+ const switches=(items,selected,action)=>items.map((s,i)=>bodyweight&&action==='metric74'&&i===0?'':'<button type="button" data-action="'+action+'" data-id="'+i+'" class="'+(selected===i?'active':'')+'" aria-pressed="'+(selected===i)+'">'+s+'</button>').join('');
+ const modes='<div class="statsModes'+(bodyweight?' repsOnly74':'')+'">'+switches([assisted?t('Unterstützung','Assistance'):t('Gewicht','Weight'),t('Wdh.','Reps'),t('Volumen','Volume')],metric,'metric74')+'</div>';
+ const ranges='<div class="statsMetrics ranges74">'+switches(['YTD','1M','3M','6M',t('1J','1Y'),t('Gesamt','All')],period,'period74')+'</div>';
+ const entries=d.history.filter(h=>h.date>=start&&h.date<=today()).sort((a,b)=>a.date.localeCompare(b.date));
+ const points=[];
+ for(const h of entries){
+  const rows=pastRows(h).filter(usableRow);
+  if(!rows.length)continue;
+  const factor=unitOf(h)===unit?1:unit==='kg'?0.45359237:1/0.45359237;
+  const reps=rows.reduce((n,r)=>n+Number(r.reps),0);
+  const samples=rows.map(r=>metric===0?Number(r.weight)*factor:Number(r.reps));
+  const val=metric===2?(bodyweight||assisted?reps:rows.reduce((n,r)=>n+r.weight*r.reps,0)*factor):samples.reduce((a,b)=>a+b,0)/samples.length;
+  points.push({val,low:metric===2?val:Math.min(...samples),high:metric===2?val:Math.max(...samples),day:h.date,time:Date.parse(h.date)})
+ }
+ if(!points.length)return wrap(modes+'<p class="muted small empty74">'+t('Keine Aufzeichnungen im gewählten Zeitraum.','No entries in this period.')+'</p>'+ranges);
+ const fmt=v=>v.toLocaleString(language==='de'?'de-DE':'en-GB',{maximumFractionDigits:2}),inverted=metric===0&&assisted,u=metric===1||bodyweight||(assisted&&metric===2)?t('Wdh.','reps'):unit;
+ const last=points.at(-1),first=points[0],values=points.flatMap(p=>[p.low,p.high]),lo=Math.min(...values),hi=Math.max(...values);
+ const approximate=Math.max((hi-lo)/4,metric===1?1:0.5),scale=10**Math.floor(Math.log10(approximate));
+ const step=[1,1.5,2,2.5,3,4,5,6,8,10,15].map(n=>n*scale).find(n=>Math.floor(lo/n)*n+4*n>=hi);
+ const min=Math.max(0,Math.floor(lo/step)*step-(hi===lo?step*2:0)),left=Math.max(34,fmt(min+4*step).length*6.4+7),width=312-left,axisStart=start?Date.parse(start):first.time,axisEnd=Date.parse(today()),span=axisEnd-axisStart;
+ const py=v=>inverted?18+(v-min)*28/step:130-(v-min)*28/step;
+ let svg='';
+ for(let i=0;i<5;i++){
+ const y=py(min+i*step);
+ svg+='<path d="M'+left+' '+y+'H312" stroke="var(--muted)" opacity=".26" stroke-dasharray="3 4"/><text x="'+(left-6)+'" y="'+(y+4)+'" text-anchor="end">'+fmt(min+i*step)+'</text>';
+ }
+ let prevX=-100;
+ for(const tick of calendarTicks74(axisStart,axisEnd)){
+  const x=left+(span?(tick.time-axisStart)/span:0.5)*width;
+  if(x-prevX<35)continue;
+  svg+='<text x="'+x+'" y="151" text-anchor="middle">'+tick.label+'</text>';prevX=x
+ }
+ const coords=points.map(p=>[left+width*(span?(p.time-axisStart)/span:0.5),py(p.val)]);
+ const band=points.some(p=>p.low!==p.high);
+ if(band){
+ // Standard entries have low === high === val, so the band meets the average line.
+ const edge=k=>points.map((p,i)=>coords[i][0]+','+py(p[k]));
+ const perimeter=edge('low').concat(edge('high').reverse());
+ svg+='<path class="band74" d="M'+perimeter.join(' L')+'Z" fill="var(--accent-ink)" fill-opacity=".19" stroke="var(--accent-ink)" stroke-opacity=".38" stroke-width="'+(points.length===1?6:1)+'" stroke-linejoin="round"/>';
+ }
+ if(points.length>1)svg+='<path d="M'+coords.map(p=>p.join(',')).join(' L')+'" stroke="var(--accent-ink)" stroke-width="2.4" fill="none" stroke-linejoin="round"/>';
+ const details=points.map((p,i)=>{
+ const diff=Number((p.val-first.val).toFixed(2));
+ const range=p.low===p.high?'':fmt(p.low)+'–'+fmt(p.high)+' '+u;
+ const change=inverted&&diff!==0?fmt(Math.abs(diff))+' '+u+(diff<0?t(' weniger',' less'):t(' mehr',' more')):(diff>0?'+':'')+fmt(diff)+' '+u;
+ return {x:coords[i][0],y:coords[i][1],range,value:(range?'Ø ':'')+fmt(p.val)+' '+u,date:dateFmt(p.day),delta:i?change:'',since:i?t('seit ','since ')+dateFmt(first.day):''}
+ });
+ svg+=coords.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="'+(coords.length>50?1.6:3.1)+'" stroke="var(--card)" fill="var(--accent-ink)"/>').join('');
+ const item=details.at(-1);
+ const hint=metric===2?(bodyweight||assisted?t('Wiederholungen gesamt über alle Sätze','Total reps across all sets'):t('Summe aus Gewicht × Wdh. aller Sätze','Sum of weight × reps across all sets')):(inverted?t('Weniger Unterstützung liegt weiter oben.','Less assistance appears higher.'):'');
+ const legend=band?'<div class="key74"><i></i>'+t('Durchschnitt','Average')+'<i></i>Min–Max</div>':'';
+ return wrap(modes+'<div class="row summary74"><div><b>'+item.delta+'</b><span class="small muted">'+item.since+'</span></div><div><strong>'+item.value+'</strong><span class="small muted">'+item.date+'</span></div></div><div class="rangeRow74">'+legend+'<b>'+item.range+'</b></div><svg class="plot74" viewBox="0 0 334 160" tabindex="0" role="slider" aria-label="'+t('Training auswählen','Select workout')+'" aria-valuemin="1" aria-valuemax="'+points.length+'" aria-valuenow="'+points.length+'" aria-valuetext="'+item.date+' '+item.value+' '+item.range+'" data-points="'+attr(JSON.stringify(details))+'">'+svg+'<circle class="marker74" cx="'+item.x+'" cy="'+item.y+'" r="5" stroke="var(--accent-ink)" stroke-width="3" fill="var(--card)"/></svg>'+ranges+'<div class="small muted hint74">'+hint+'</div>')
+}
+function select74(e){
+ const graph=e.target.closest?.('.plot74');if(!graph)return;
+ const pts=JSON.parse(graph.dataset.points);let index=Number(graph.getAttribute('aria-valuenow'))-1;
+ if(e.type==='keydown'){
+ if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();index=Math.min(pts.length-1,Math.max(0,index+(e.key==='ArrowRight'?1:-1)))
+ }else{
+ if(e.type==='pointerdown')graph.setPointerCapture(e.pointerId);else if(!graph.hasPointerCapture(e.pointerId))return;
+ const rect=graph.getBoundingClientRect(),x=(e.clientX-rect.left)*334/rect.width;
+ index=pts.reduce((a,p,i)=>Math.abs(p.x-x)<Math.abs(pts[a].x-x)?i:a,0)
+ }
+ const p=pts[index],marker=graph.querySelector('.marker74');
+ marker.setAttribute('cx',p.x);marker.setAttribute('cy',p.y);
+ graph.setAttribute('aria-valuenow',index+1);graph.setAttribute('aria-valuetext',p.date+' '+p.value+' '+p.range);
+ graph.previousElementSibling.querySelector('b').textContent=p.range;
+ graph.previousElementSibling.previousElementSibling.querySelectorAll('strong,span,b').forEach((el,i)=>el.textContent=[p.delta,p.since,p.value,p.date][i])
+}
+for(const type of ['pointerdown','pointermove','keydown'])document.addEventListener(type,select74)
+
+const historyUI=()=>{const d=device(state.deviceId);if(!d)return '';return `${uiText("<p class=\"muted small\">","<p class=\"muted small\">")}${esc(variantLabel68(d))} · ${esc(studioLabel(d.studio))}</p>${historyChart74(d)}${variantTimeline(d).map((h,i,entries)=>h.changed?changePanel(d,h):`<div class="panel"><div class="row"><div class="grow"><div class="small muted">${dateFmt(h.date)}</div>${historical(h)?loggedPairs(h,asPrior(entries[i+1])):`<strong>${h.weight} ${unitOf(h)} × ${h.reps}${uiText(' Wdh.',' Reps')}</strong>${historySets(h)}${historyIncrease(h,asPrior(entries[i+1]))?`<div class="status tiny">↗ ${esc(historyIncrease(h,asPrior(entries[i+1])))}</div>`:''}`}</div><button class="iconBtn" data-action="editHistory" data-date="${h.date}" aria-label="${uiText('Bearbeiten','Edit')}">${glyph('edit')}</button></div>${state.editDate===h.date?`${historical(h)?`<div class="line"></div>${rowFields(d,'history',h)}`:`${uiText("<div class=\"line\"></div><div class=\"small muted\">Datum kann nicht verändert werden.</div><div class=\"grid2\"><div><label class=\"formlabel\">Gewicht (","<div class=\"line\"></div><div class=\"small muted\">The date cannot be changed.</div><div class=\"grid2\"><div><label class=\"formlabel\">Weight (")}${unitOf(h)})</label><input id="logWeight" class="field" type="number" min="0" step="any" value="${attr(state.logWeight)}${uiText("\"></div><div><label class=\"formlabel\">Wdh.</label><input id=\"logReps\" class=\"field\" type=\"number\" min=\"1\" step=\"1\" value=\"","\"></div><div><label class=\"formlabel\">Reps</label><input id=\"logReps\" class=\"field\" type=\"number\" min=\"1\" step=\"1\" value=\"")}${attr(state.logReps)}${uiText("\"></div></div>","\"></div></div>")}`}<div style="height:15px"></div>${button(uiText("Änderungen speichern","Save changes"),'saveHistory','full')}<div class="space"></div>${button(uiText("Eintrag löschen","Delete entry"),'deleteHistory','danger full')}`:''}</div>`).join('')||uiText("<div class=\"panel empty\">Noch keine Einträge.</div>","<div class=\"panel empty\">No entries yet.</div>")}${simpleMode()?uiText('<p class="small muted">Hier siehst du deine Steigerungen im Simple Mode.</p>','<p class="small muted">Your Simple Mode increases appear here.</p>'):uiText("<p class=\"small muted\">Neue Einträge sind nur für heute möglich. Das Datum vorhandener Einträge bleibt unverändert.</p>","<p class=\"small muted\">New entries can only be recorded for today. Existing entry dates remain unchanged.</p>")}`};
 const notesUI=()=>{const d=device(state.deviceId);return `${uiText("<p class=\"small muted\">","<p class=\"small muted\">")}${esc(variantLabel68(d))} · ${esc(studioLabel(d.studio))}${uiText("</p><div class=\"panel\"><textarea id=\"notes\" class=\"field\" rows=\"8\" placeholder=\"Notizen ...\">","</p><div class=\"panel\"><textarea id=\"notes\" class=\"field\" rows=\"8\" placeholder=\"Notes ...\">")}${esc(state.notes)}</textarea><div class="space"></div>${button(uiText("Notizen speichern","Save notes"),'saveNotes','full')}</div>`};
 const validLog=()=>state.logWeight.trim()!==''&&state.logReps.trim()!==''&&Number.isFinite(Number(state.logWeight))&&Number(state.logWeight)>=0&&Number.isInteger(Number(state.logReps))&&Number(state.logReps)>0;
 // Device-local reminder state stays out of backup files. Dates use the local calendar.
@@ -1869,6 +2173,8 @@ function updatePhotoOverlay(){const overlay=$('photoOverlay');if(!overlay)return
  overlay.hidden=false;overlay.innerHTML=`${uiText("<div class=\"photoLightbox\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gerätefoto in Großansicht\"><button type=\"button\" class=\"photoClose\" data-action=\"closeZoom\" aria-label=\"Bild schließen\">×</button><img decoding=\"sync\" src=\"","<div class=\"photoLightbox\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Full-size machine photo\"><button type=\"button\" class=\"photoClose\" data-action=\"closeZoom\" aria-label=\"Close image\">×</button><img decoding=\"sync\" src=\"")}${attr(state.zoomPhoto)}" alt="${uiText('Gerätefoto vollständig vergrößert','Full-size machine photo')}"></div>`;document.body.classList.add('photoOpen');overlay.querySelector('.photoClose').focus({preventScroll:true})}
 $('photoOverlay').addEventListener('click',e=>{if(e.target.closest('[data-action="closeZoom"]')||e.target.classList.contains('photoLightbox')){state.zoomPhoto=null;updatePhotoOverlay()}});
 function settingHelp(key){
+ if(key==='autoSwitch74')return ['Auto-Backup',uiText('An Tagen mit Änderungen sichert GymCards deine Daten automatisch auf diesem Gerät. Die letzten sieben Tagessicherungen bleiben erhalten.','GymCards saves changes automatically on this device. It keeps the last seven days with changes.')];
+ if(key==='assistance74')return [uiText('Gewicht als Unterstützung','Weight as assistance'),uiText('Aktiviere diese Einstellung, wenn dich das Gerät unterstützt. Bei gleichen Wiederholungen bedeutet weniger Unterstützung mehr Eigenleistung.','Enable this when the machine assists you. At the same rep count, less assistance means more effort.')]
  if(key==='designB')return [uiText('Modusauswahl','Mode selector'),'']
  if(key==='smartInfo')return ['Smart Training',uiText(`Smart Training erstellt dir automatisch einen Trainingsplan auf Basis deiner bisherigen Aufzeichnungen.
 
@@ -2247,7 +2553,7 @@ window.addEventListener('click',e=>{
  if(b){e.stopImmediatePropagation();if(!b.disabled&&(!e.detail||Date.now()>blockB))pickV2(+b.dataset.choice)}
 },true)
 let aboutOrigin72='home';
-const buildAbout72=new URL(document.currentScript?.src||location.href).searchParams.get('v')||'3.0.73';
+const buildAbout72=new URL(document.currentScript?.src||location.href).searchParams.get('v')||'3.0.74';
 function aboutUI72(){
  return `<article class="about72">
  <div class="brand72">${brandMark}<strong>GymCards</strong></div>
@@ -2581,7 +2887,12 @@ window.addEventListener('scroll',updateCompactCardName,{passive:true});window.ad
 const scrollMemory=new Map();const viewKey=()=>[state.screen,state.tab,state.category||'',state.screen==='home'?'':state.cardId||'', ['history','notes','deviceForm'].includes(state.screen)?state.deviceId||'':''].join('|');
 function show(screen){scrollMemory.set(viewKey(),window.scrollY);state.screen=screen;state.notice='';render();window.scrollTo(0,0)}
 function restoreScroll(){const y=scrollMemory.get(viewKey());if(y!==undefined){window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y))}else window.scrollTo(0,0)}
-function back(){if(state.screen==='about'){state.screen=aboutOrigin72;state.menuOpen=true;render(true);return}if(state.screen==='assign')return leaveAssignV2();if(state.screen==='archive'&&vault.moving&&!state.confirm){vault.moving=false;render();return}if(!state.confirm&&['archive','past'].includes(state.screen)){state.notice='';state.screen='home';state.menuOpen=false;render();restoreScroll();return}if(state.screen==='logPlan'&&!state.confirm){state.logPlan=null;state.screen='home';state.notice='';render();restoreScroll();return}if(state.screen.startsWith('smart'))return smartBack();if(state.categorySortEditing){state.categorySortEditing=false;render();return}if(state.allSortDraft){state.allSortDraft=null;render();return}if(focus.active&&!state.confirm&&state.cardOrigin==='training'){
+function back(){
+ if(state.screen==='cardForm'&&!state.confirm&&moves74.has(state.cardDraft)){
+ const move=moves74.get(state.cardDraft);moves74.delete(state.cardDraft);
+ state.cardDraft=null;state.deviceDraft=move.variant;state.editing=true;state.deviceId=move.d.id;state.cardId=move.origin;state.screen='deviceForm';state.notice='';render();restoreScroll();return
+ }
+ if(state.screen==='about'){state.screen=aboutOrigin72;state.menuOpen=true;render(true);return}if(state.screen==='assign')return leaveAssignV2();if(state.screen==='archive'&&vault.moving&&!state.confirm){vault.moving=false;render();return}if(!state.confirm&&['archive','past'].includes(state.screen)){state.notice='';state.screen='home';state.menuOpen=false;render();restoreScroll();return}if(state.screen==='logPlan'&&!state.confirm){state.logPlan=null;state.screen='home';state.notice='';render();restoreScroll();return}if(state.screen.startsWith('smart'))return smartBack();if(state.categorySortEditing){state.categorySortEditing=false;render();return}if(state.allSortDraft){state.allSortDraft=null;render();return}if(focus.active&&!state.confirm&&state.cardOrigin==='training'){
  state.notice='';state.noticeDeviceId=null;state.openLog=null;state.editDate=null;
  if(state.screen==='card'&&draft69)return warn69();
  if(state.screen==='card'&&fresh69)return return69(fresh69,last69);
@@ -2736,6 +3047,10 @@ function saveLogPlan(){
 }
 function renderStatsFilter(){const sc=$('statsScroll');const left=sc?sc.scrollLeft:null;state.statsAutoScroll=false;render();const next=$('statsScroll');if(next&&left!==null)next.scrollLeft=left;}
 function action(a,el){
+ if(a==='unfold74'){unfold74=!unfold74;el.setAttribute('aria-expanded',String(unfold74));$('backupDetails74').hidden=!unfold74;return}
+
+ if(a==='autoSwitch74'){auto74.toggleAuto();return}
+ if(a==='autoList74'){state.menuOpen=false;render();auto74.showList();return}
  if(a==='designB'){useB=!useB;localStorage.setItem(modeDesignKey,useB?'V2':'V1');render();return}
  if(state.screen==='assign'&&['tab','menu'].includes(a)&&assignChangesV2.size)return leaveAssignV2(()=>action(a,el));
  if(a==='tab'||(menuOriginV2&&state.screen===menuOriginV2.screen&&!state.menuOpen&&a!=='menu'))menuOriginV2=null;
@@ -2789,7 +3104,7 @@ case 'defaultUnit':db.defaultUnit=defaultUnit()==='kg'?'lb':'kg';save();render()
 case 'deviceUnit':state.deviceDraft.unit=unitOf(state.deviceDraft)==='kg'?'lb':'kg';render();break;
 case 'themeSwitch':el={dataset:{id:theme==='pink'?'dark':'pink'}};
 case 'theme':theme=el.dataset.id==='pink'?'pink':'dark';try{localStorage.setItem(THEME_KEY,theme)}catch{}applyTheme();render();break;
-case 'menu':{
+case 'menu':{unfold74=false;
  if(menuOriginV2&&state.screen!==menuOriginV2.screen){
   const origin=menuOriginV2;menuOriginV2=null;
   state.menuOpen=false;state.confirm=null;state.screen=origin.screen;
@@ -2886,7 +3201,12 @@ case 'trainingDetails':
  break;
 case 'openCard':state.cardOrigin=state.tab==='log'?'log':null;state.cardId=id;state.openLog=null;show('card');break;
 case 'draftTag':if(el.dataset.key==='muscles'){cycleMuscle(state.cardDraft,name);render();break}state.cardDraft[el.dataset.key]=toggle(state.cardDraft[el.dataset.key],name);render();break;
-case 'saveCard':{state.cardDraft.name=($('cardName')?.value||'').trim();if(!state.cardDraft.name){state.notice='Bitte einen Übungsnamen eingeben.';render();break}if(pending69){
+case 'saveCard':{state.cardDraft.name=($('cardName')?.value||'').trim();if(!state.cardDraft.name){state.notice='Bitte einen Übungsnamen eingeben.';render();break}const move=moves74.get(state.cardDraft);
+ if(move){
+ if(liveCards().some(c=>exerciseLabel(c).trim().toLowerCase()===state.cardDraft.name.toLowerCase())){state.notice=uiText('Diese Übung gibt es bereits.','This exercise already exists.');render();break}
+ finishMove74(move,{id:newItemId(true),...state.cardDraft},true);break
+ }
+ if(pending69){
 
  if(pending69.plan)planPrompt69(state.cardDraft.name,pending69.plan,create69);
  else create69(false);
@@ -2894,7 +3214,7 @@ case 'saveCard':{state.cardDraft.name=($('cardName')?.value||'').trim();if(!stat
 if(state.editing&&draft69){Object.assign(draft69.c,state.cardDraft);state.editing=false;state.screen='card';render();restoreScroll();break}
 if(state.editing){const c=card(state.cardId);if(state.cardDraft.name===exerciseLabel(c))state.cardDraft.name=c.name;else {delete c.preset03;delete c.defaultName68;}Object.assign(c,state.cardDraft);for(const p of db.plans){const o=db.orders[p]||[];db.orders[p]=c.plans.includes(p)?o.includes(c.id)?o:[...o,c.id]:o.filter(x=>x!==c.id)}}else{const c={id:newItemId(true),...state.cardDraft};db.cards.push(c);state.cardId=c.id;for(const p of c.plans)(db.orders[p]??=[]).push(c.id)}save();state.screen='card';render();restoreScroll();break}
 case 'newDevice':state.openLog=null;state.editing=false;state.deviceDraft={name:nextVariant58(),setOverride58:false,studio:defaultStudio(),photo:null,unit:defaultUnit(),sets:defaultSets()};show('deviceForm');break;
-case 'editDevice':{state.openLog=null;const d=device(id);state.deviceId=id;state.editing=true;state.deviceDraft={name:variantLabel68(d),studio:d.studio,photo:d.photo,unit:unitOf(d)};show('deviceForm');break}
+case 'editDevice':{state.openLog=null;const d=device(id);state.deviceId=id;state.editing=true;state.deviceDraft={assisted:!!d.assisted,name:variantLabel68(d),studio:d.studio,photo:d.photo,unit:unitOf(d)};show('deviceForm');break}
 case 'saveDevice':{const n=($('deviceName')?.value||'').trim(),s=$('deviceStudio')?.value;if(!n){state.notice='Bitte einen Variantennamen eingeben.';render();break}if(state.editing){
  const d=device(state.deviceId),same=n===variantLabel68(d);
  if(!same)delete d.defaultName68;
@@ -2923,7 +3243,7 @@ case 'saveLog':{
  delete h.rows;
  delete h.start08;
  attachStart08(d,h,existing);
- const increased=!!progress(h,priorFor(d,h))[0];
+ const increased=!!progress(h,priorFor(d,h),d)[0];
  d.trainingValues=copyPair(h);
  d.satzwerte=Array.from({length:Math.max(setsOf(d),d.satzwerte?.length||0)},()=>copyPair(h));
  focusBuffers.delete(d.id);focus.drafts.delete(d.id);
@@ -2941,7 +3261,10 @@ case 'deleteChange':{
  state.confirm={kind:'simpleChange',entry,name:uiText('Steigerung vom ','Increase on ')+dateFmt(entry.date)+' · '+variantLabel68(device(state.deviceId))};
  render();break
 }
-case 'history':changeEdit=null;state.deviceId=id;state.editDate=null;show('history');break;
+case 'relocate74':syncInputs();relocate74(device(state.deviceId));break;case 'assistance74':{syncInputs();const d=state.deviceDraft;d.assisted=!d.assisted;render();break}case 'progress74':chart74.open=!chart74.open;render();break;
+case 'period74':chart74.period=id;render();break;
+case 'metric74':chart74.metric=id;render();break;
+case 'history':chart74.open=false;changeEdit=null;state.deviceId=id;state.editDate=null;show('history');break;
 case 'notes':state.deviceId=id;state.notes=note68(device(id));show('notes');break;
 case 'saveNotes':{const d=device(state.deviceId),v=$('notes').value;if(v!==note68(d)){delete d.defaultNote68;d.notes=v}}save();back();break;
 case 'editHistory':{changeEdit=null;const h=device(state.deviceId).history.find(h=>h.date===el.dataset.date);rowEdit=historical(h)?{id:state.deviceId,rows:pastRows(h)}:null;state.editDate=state.editDate===h.date?null:h.date;state.logWeight=String(h.weight);state.logReps=String(h.reps);state.logPlanned=h.planned;render();if(state.editDate)pendingField('logWeight');break}
@@ -2952,7 +3275,7 @@ case 'deleteDevice':state.confirm={kind:'device',id:state.deviceId,name:variantL
 case 'deleteCategory':{state.confirm={kind:'category',key:key(),name};render();break}
 case 'renameCategory':state.categorySortOpen=false;state.editingName=name;state.categoryName=categoryLabel(name,key());render();pendingField('categoryName');break;
 case 'cancelCategory':state.addingCategory=false;state.editingName=null;state.categoryName='';render();break;
-case 'saveCategory':{const k=key(),entered=($('categoryName')?.value||'').trim(),old=state.editingName,n=old&&entered===categoryLabel(old,k)?old:entered;if(!n||db[k].some(x=>(x.toLowerCase()===n.toLowerCase()||categoryLabel(x,k).toLowerCase()===entered.toLowerCase())&&x!==old)){state.notice='Name leer oder bereits vorhanden.';render();break}if(old){if(entered!==categoryLabel(old,k))db.categoryDefaults[k]=db.categoryDefaults[k].filter(x=>x!==old);if(k==='muscles'&&n!==old&&db.smart){const p=smart().priorities;p['m:'+n]=priority(old);delete p['m:'+old]}if(n!==old&&db.categoryCreated?.[k]?.[old]){db.categoryCreated[k][n]=db.categoryCreated[k][old];delete db.categoryCreated[k][old]}if(n!==old&&db.categoryExerciseSort?.[k]?.[old]){db.categoryExerciseSort[k][n]=db.categoryExerciseSort[k][old];delete db.categoryExerciseSort[k][old]}if(n!==old)db.categoryDefaults[k]=db.categoryDefaults[k].filter(x=>x!==old);db[k]=db[k].map(x=>x===old?n:x);db.cards.forEach(c=>{c[k]=c[k].map(x=>x===old?n:x);if(k==='muscles'&&c.secondaryMuscles)c.secondaryMuscles=secondaries(c).map(x=>x===old?n:x)});state.filters=state.filters.map(t=>t===filterTag(k,old)?filterTag(k,n):t);if(k==='plans'){db.orders[n]=db.orders[old]||[];if(n!==old)delete db.orders[old]}}else{db.categoryCreated??={muscles:{},plans:{}};db.categoryCreated[k][n]=Date.now();db[k].push(n);if(k==='plans')db.orders[n]=[]}state.addingCategory=false;state.editingName=null;state.categoryName='';save();render();break}
+case 'saveCategory':{const k=key(),entered=($('categoryName')?.value||'').trim(),old=state.editingName,n=old&&entered===categoryLabel(old,k)?old:entered;if(!n||db[k].some(x=>(x.toLowerCase()===n.toLowerCase()||categoryLabel(x,k).toLowerCase()===entered.toLowerCase())&&x!==old)){state.notice='Name leer oder bereits vorhanden.';render();break}if(old){if(k==='plans'&&n!==old&&db.smart)smart().offPlans=smart().offPlans.map(p=>p===old?n:p);if(entered!==categoryLabel(old,k))db.categoryDefaults[k]=db.categoryDefaults[k].filter(x=>x!==old);if(k==='muscles'&&n!==old&&db.smart){const p=smart().priorities;p['m:'+n]=priority(old);delete p['m:'+old]}if(n!==old&&db.categoryCreated?.[k]?.[old]){db.categoryCreated[k][n]=db.categoryCreated[k][old];delete db.categoryCreated[k][old]}if(n!==old&&db.categoryExerciseSort?.[k]?.[old]){db.categoryExerciseSort[k][n]=db.categoryExerciseSort[k][old];delete db.categoryExerciseSort[k][old]}if(n!==old)db.categoryDefaults[k]=db.categoryDefaults[k].filter(x=>x!==old);db[k]=db[k].map(x=>x===old?n:x);db.cards.forEach(c=>{c[k]=c[k].map(x=>x===old?n:x);if(k==='muscles'&&c.secondaryMuscles)c.secondaryMuscles=secondaries(c).map(x=>x===old?n:x)});state.filters=state.filters.map(t=>t===filterTag(k,old)?filterTag(k,n):t);if(k==='plans'){db.orders[n]=db.orders[old]||[];if(n!==old)delete db.orders[old]}}else{db.categoryCreated??={muscles:{},plans:{}};db.categoryCreated[k][n]=Date.now();db[k].push(n);if(k==='plans')db.orders[n]=[]}state.addingCategory=false;state.editingName=null;state.categoryName='';save();render();break}
 case 'renameStudio':state.editingName=name;state.studioName=name;render();pendingField('studioName');break;
 case 'cancelStudio':state.editingName=null;state.studioName='';render();break;
 case 'defaultStudio':selectDefaultStudio(name);render();break;
@@ -2972,7 +3295,7 @@ if(c.kind==='pastEntry'){
  if(target){target.history=target.history.filter(h=>h.date!==c.date);if(!target.history.length)state.screen='home'}
 }
 if(c.kind==='card'||c.kind==='device')preserveDeleted(c.kind,c.id);
-if(db.smart){const s=smart();if(c.kind==='category'&&c.key==='muscles')delete s.priorities['m:'+c.name];if(c.kind==='studio')s.gyms=s.gyms.filter(x=>x!==c.name);if(c.kind==='card'){s.omit=s.omit.filter(id=>id!==c.id);if(s.session?.ids)s.session.ids=s.session.ids.filter(id=>id!==c.id)}}if(c.kind==='card'){if(Array.isArray(db.allOrder))db.allOrder=db.allOrder.filter(id=>id!==c.id);db.cards=db.cards.filter(x=>x.id!==c.id);db.devices=db.devices.filter(d=>d.card!==c.id);Object.keys(db.orders).forEach(k=>db.orders[k]=db.orders[k].filter(id=>id!==c.id));state.screen='home'}if(c.kind==='device'){db.devices=db.devices.filter(d=>d.id!==c.id);state.screen='card'}if(c.kind==='history'){device(c.id).history=device(c.id).history.filter(h=>h.date!==c.date);state.editDate=null}if(c.kind==='category'){if(db.categoryCreated?.[c.key])delete db.categoryCreated[c.key][c.name];db.cards.forEach(x=>{x[c.key]=x[c.key].filter(n=>n!==c.name);if(c.key==='muscles'&&x.secondaryMuscles)x.secondaryMuscles=secondaries(x).filter(n=>n!==c.name)});if(db.categoryExerciseSort?.[c.key])delete db.categoryExerciseSort[c.key][c.name];state.filters=state.filters.filter(n=>n!==filterTag(c.key,c.name));db.categoryDefaults[c.key]=db.categoryDefaults[c.key].filter(x=>x!==c.name);db[c.key]=db[c.key].filter(x=>x!==c.name);if(c.key==='plans')delete db.orders[c.name]}if(c.kind==='studio'){if(defaultStudio()===c.name)db.defaultStudio=universalGym;db.studios=db.studios.filter(x=>x!==c.name);listGyms=hasStudioFilter()?listGyms.filter(x=>x!==c.name):[];}if(oldScreen==='archive')state.screen='archive';state.confirm=null;if(!save()){db=JSON.parse(beforeDelete);state.screen=oldScreen}else if(c.kind==='card'&&state.cardOrigin==='training'){state.screen='focus';state.cardOrigin=null}render();break}
+if(db.smart){const s=smart();if(c.kind==='category'&&c.key==='plans'){s.offPlans=s.offPlans.filter(p=>p!==c.name);s.exceptions=s.exceptions.filter(id=>card(id)&&excluded74(card(id)).length)}if(c.kind==='category'&&c.key==='muscles')delete s.priorities['m:'+c.name];if(c.kind==='studio')s.gyms=s.gyms.filter(x=>x!==c.name);if(c.kind==='card'){s.omit=s.omit.filter(id=>id!==c.id);if(s.session?.ids)s.session.ids=s.session.ids.filter(id=>id!==c.id)}}if(c.kind==='card'){if(Array.isArray(db.allOrder))db.allOrder=db.allOrder.filter(id=>id!==c.id);db.cards=db.cards.filter(x=>x.id!==c.id);db.devices=db.devices.filter(d=>d.card!==c.id);Object.keys(db.orders).forEach(k=>db.orders[k]=db.orders[k].filter(id=>id!==c.id));state.screen='home'}if(c.kind==='device'){db.devices=db.devices.filter(d=>d.id!==c.id);state.screen='card'}if(c.kind==='history'){device(c.id).history=device(c.id).history.filter(h=>h.date!==c.date);state.editDate=null}if(c.kind==='category'){if(db.categoryCreated?.[c.key])delete db.categoryCreated[c.key][c.name];db.cards.forEach(x=>{x[c.key]=x[c.key].filter(n=>n!==c.name);if(c.key==='muscles'&&x.secondaryMuscles)x.secondaryMuscles=secondaries(x).filter(n=>n!==c.name)});if(db.categoryExerciseSort?.[c.key])delete db.categoryExerciseSort[c.key][c.name];state.filters=state.filters.filter(n=>n!==filterTag(c.key,c.name));db.categoryDefaults[c.key]=db.categoryDefaults[c.key].filter(x=>x!==c.name);db[c.key]=db[c.key].filter(x=>x!==c.name);if(c.key==='plans')delete db.orders[c.name]}if(c.kind==='studio'){if(defaultStudio()===c.name)db.defaultStudio=universalGym;db.studios=db.studios.filter(x=>x!==c.name);listGyms=hasStudioFilter()?listGyms.filter(x=>x!==c.name):[];}if(oldScreen==='archive')state.screen='archive';state.confirm=null;if(!save()){db=JSON.parse(beforeDelete);state.screen=oldScreen}else if(c.kind==='card'&&state.cardOrigin==='training'){state.screen='focus';state.cardOrigin=null}render();break}
 case 'photo:card':case 'photo:device':{state.photoTarget=a.split(':')[1];photo58();break}
 case 'removePhoto:card':state.cardDraft.photo=null;render();break;
 case 'removePhoto:device':state.deviceDraft.photo=null;render();break;
@@ -3007,7 +3330,7 @@ $('importFile').addEventListener('change',async e=>{
  }catch{state.notice=uiText('Backup konnte nicht gelesen werden.','Unable to read backup.');render();return}
  if(!confirm(translateNotice('Das Backup ersetzt alle derzeit gespeicherten GymCards-Daten. Fortfahren?')))return;
  const busy=document.createElement('dialog');busy.className='backupPrompt';busy.textContent=uiText('Bitte warten …','Please wait …');busy.oncancel=e=>e.preventDefault();document.body.append(busy);busy.showModal();
- try{await transaction58(true,incoming)}catch(err){storageError58(err);return}finally{busy.close();busy.remove()}
+ try{await auto74.before("import");await auto74.saveState(incoming)}catch(err){storageError58(err);return}finally{busy.close();busy.remove()}
  db=incoming;focus.active=false;resetTrainingSwaps();clearWorkout70();focus.expanded.clear();extras69=[];added69.clear();
  state.primaryOnly=false;state.filters=[];state.loadDetail=null;finishReminder();state.allSortDraft=null;state.allSortOpen=false;state.category=null;state.tab='all';previousList=null;focusBuffers.clear();focus.drafts.clear();listGyms=[];
  channel58?.postMessage('resetAll68');show('home');alert(uiText('Backup erfolgreich geladen.','Backup restored successfully.'))
@@ -3441,7 +3764,7 @@ function backupThen58(action){
 async function applyData58(change){
  const copy=structuredClone(db),busy=document.createElement('dialog');busy.className='backupPrompt';busy.textContent=uiText('Bitte warten …','Please wait …');busy.oncancel=e=>e.preventDefault();document.body.append(busy);busy.showModal();
  try{
- await change(copy);await transaction58(true,copy);db=copy;channel58?.postMessage('update');focusBuffers.clear();focus.drafts.clear();rowEdit=null;changeEdit=null;state.openLog=null;state.expandedLogDays=[];render();
+ await change(copy);await auto74.before("reset");await auto74.saveState(copy);db=copy;channel58?.postMessage('update');focusBuffers.clear();focus.drafts.clear();rowEdit=null;changeEdit=null;state.openLog=null;state.expandedLogDays=[];render();
  }catch(e){storageError58(e)}finally{busy.close();busy.remove()}
 }
 function deleteAllPhotos(){
@@ -3458,7 +3781,7 @@ function resetAll68(){
   const empty={version:1,muscles:[],plans:[],studios:[],cards:[],devices:[],orders:{},pastVariants:[],categoryDefaults:{muscles:[],plans:[]},presetVersion03:1};
   const busy=document.createElement('dialog');busy.className='backupPrompt';busy.textContent=t('Bitte warten …','Please wait …');busy.oncancel=e=>e.preventDefault();document.body.append(busy);busy.showModal();
   try{
-   await transaction58(true,empty,true);db=empty;
+   await auto74.before("reset");await transaction58(true,empty,true);db=empty;
    for(const k of [workoutKey70,modeDesignKey,THEME_KEY,KEY,reminderKey,edgeKey68,'guide-edge-y','gymcards-v2-height','gymcards-weight-step','gymcards-language','gymcards-focus-hide-done'])localStorage.removeItem(k);
    sessionStorage.removeItem(filterKeyV2);
    channel58?.postMessage('resetAll68');location.reload()
@@ -3487,3 +3810,8 @@ function compress58(){
  }
  }));
 }
+
+function assistSwitch74(d){
+ return unitSwitch(uiText('Gewicht als Unterstützung','Weight as assistance'),uiText('Aus','Off'),uiText('Ein','On'),!!d.assisted,'assistance74')
+}
+auto74.start();
