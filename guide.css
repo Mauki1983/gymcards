@@ -64,3 +64,11 @@ body.stepping{overflow:hidden}
 body{overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
 .stepping article{touch-action:pan-y pinch-zoom}
 .stepping .tutorialNav{isolation:isolate}
+
+.explain b,.extra75 b{color:var(--ink);font-weight:650}
+.explain.sets75{grid-template-columns:52px minmax(0,1fr)}
+.set75{font-weight:600;line-height:1.5;font-family:inherit;font-size:11px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;gap:4px;padding:3px;border-radius:20px;border:1px solid var(--accent)}
+.mark72.r0{color:#e95d62}.mark72.r1 rect{fill:currentColor}.mark72.r1 path{stroke:var(--bg)}
+article ol li.extra75{display:block;grid-template-columns:none;font-size:15px;line-height:1.45}
+.guideClip{overflow:hidden} .guideClip[src*="stack&"]{margin-top:5px}
+.explain .recDot{display:block}

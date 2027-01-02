@@ -503,3 +503,14 @@ dialog.moveList74:focus{outline:none}
 #app .compactMenu .foldBackup74[aria-expanded=true]>svg:last-child{transform:rotate(90deg)}
 #app .compactMenu .backupBlock74 .files74{padding-left:36px;font-size:13px}
 #app .compactMenu.styleB #backupDetails74{padding-bottom:5px}
+
+html.iosInstalled63{--gc-edge:max(2px,calc(var(--gc-safe) - 20px))}
+#app .vaultTabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#app .vaultTabs button{padding:7px 1px;font-size:clamp(11px,3.3vw,14px)}
+#app .arch75{color:var(--lime);flex:none;width:32px;height:34px;background:none;border:0}
+#app .studioSwipe .row{gap:5px}
+#app .tag .glyph{width:15px;height:15px;vertical-align:middle;margin-right:4px}
+
+#app .studioSwipe:is(.swiped,.dragging) .arch75{visibility:hidden}
+#app .arch75 svg{height:19px;width:19px}
+#app .backupBlock74 .settingRow+.settingRow{margin-top:5px}

@@ -89,8 +89,29 @@ function smart(){
  return s;
 }
 const priority=n=>{const p=smart().priorities['m:'+n];return [0,1,2,3].includes(p)?p:2};
-const available=d=>!d.archived&&!smart().gyms.includes(d.studio);
-const smartStudios=()=>['Studioübergreifend',...db.studios];
+function archived75(n){return (db.archivedGyms||[]).includes(n)}
+function gyms75(){return db.studios.filter(n=>!archived75(n))}
+function review75(){return state.tab==='log'||state.screen==='stats'}
+function filterGyms75(){return review75()?[universalGym,...db.studios]:smartStudios()}
+function gymChange75(n,on){
+ const rows=db.devices.filter(d=>d.studio===n);
+ const run=()=>{
+ const was=defaultStudio()===n;
+ db.archivedGyms=on?[...new Set([...(db.archivedGyms||[]),n])]:db.archivedGyms.filter(x=>x!==n);
+ if(on){
+ if(was)db.defaultStudio=universalGym;
+ listGyms=listGyms.filter(x=>x!==n);
+ if(listGyms.length===1&&listGyms[0]===universalGym)listGyms=[];
+ smart().gyms=smart().gyms.filter(x=>x!==n);
+ if(training75)training75.gyms=training75.gyms.filter(x=>x!==n);
+ }
+ save();render()
+ };
+ if(!on)return run();
+ modal58(uiText('Studio archivieren?','Archive gym?'),'<p>'+esc(n)+uiText(' und die zugehörigen Varianten werden ausgeblendet. Alle Trainingsdaten bleiben erhalten.',' and its variants will be hidden. Your training data is kept.')+'</p><p>'+uiText('Varianten: ','Variants: ')+rows.length+'</p>',[[uiText('Archivieren','Archive'),run]])
+}
+const available=d=>!archived75(d.studio)&&!d.archived&&!smart().gyms.includes(d.studio);
+const smartStudios=()=>['Studioübergreifend',...gyms75()];
 const allowedGroup=c=>c.muscles.length===0||c.muscles.some(m=>priority(m)>0);
 function smartCards(){
  const s=smart(),day=today(),now=Date.parse(day),byCard=new Map();
@@ -754,7 +775,7 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 const dateFmt=v=>v?(language==='en'?new Intl.DateTimeFormat('en-GB').format(new Date(v+'T12:00:00')):v.split('-').reverse().join('.')):'–';
 const card=id=>draft69?.c.id===Number(id)?draft69.c:db.cards.find(c=>c.id===Number(id)),device=id=>db.devices.find(d=>d.id===Number(id));
 const liveCards=()=>db.cards.filter(c=>!c.archived);
-const liveDevices=()=>{const ids=new Set(liveCards().map(c=>c.id));return db.devices.filter(d=>!d.archived&&ids.has(d.card))};
+const liveDevices=()=>{const ids=new Set(liveCards().map(c=>c.id));return db.devices.filter(d=>!archived75(d.studio)&&!d.archived&&ids.has(d.card))};
 function captureSessions(data=db){
  const parents=new Map(data.cards.map(c=>[c.id,c]));
  for(const d of data.devices){
@@ -783,7 +804,7 @@ function newItemId(isCard){reserveIds();return isCard?++db.cardSequence:++db.var
 function preserveDeleted(kind,id){
  captureSessions();reserveIds();
  for(const d of db.devices.filter(d=>kind==='card'?d.card===id:d.id===id)){
-  if(d.history.length)(db.pastVariants??=[]).push({id:d.id,card:d.card,history:d.history});
+  if(d.history.length)(db.pastVariants??=[]).push({id:d.id,card:d.card,history:d.history,unit:d.unit,assisted:d.assisted});
   focusBuffers.delete(d.id);focus.drafts.delete(d.id)
  }
 }
@@ -834,7 +855,7 @@ function vaultEdit(a,el){
  else if(a==='vaultMode'){(db.archiveSort??={})[k]=el.dataset.mode;save()}
  else if(a==='vaultOrder'){
   vault.panel='';vault.query='';vault.filters=vaultOptions();
-  const items=k==='card'?db.cards.filter(c=>c.archived):db.devices.filter(d=>d.archived||card(d.card)?.archived);
+  const items=k==='card'?db.cards.filter(c=>c.archived):db.devices.filter(d=>archived75(d.studio)||d.archived||card(d.card)?.archived);
   vault.moving=vaultItems(items,k==='device').map(x=>x.id)
  }else if(a==='vaultMove'){
   const ids=vault.moving,i=ids.indexOf(+el.dataset.id),j=i+Number(el.dataset.delta);
@@ -846,18 +867,25 @@ function vaultEdit(a,el){
  render();return true
 }
 function archiveUI(){
- const t=uiText,cs=db.cards.filter(c=>c.archived),ds=db.devices.filter(d=>d.archived||card(d.card)?.archived),variant=vault.tab==='device';
- const tabs=[['card',t('Übungen','Exercises'),cs.length],['device',t('Varianten','Variants'),ds.length]].map(([k,label,n])=>`<button data-action="vaultTab" data-kind="${k}" aria-pressed="${vault.tab===k}">${label} (${n})</button>`).join('');
+ const t=uiText,cs=db.cards.filter(c=>c.archived),ds=db.devices.filter(d=>archived75(d.studio)||d.archived||card(d.card)?.archived),variant=vault.tab==='device';
+ const tabs=[['card',t('Übungen','Exercises'),cs.length],['device',t('Varianten','Variants'),ds.length],['gym',t('Studios','Gyms'),(db.archivedGyms||[]).length]].map(([k,label,n])=>`<button data-action="vaultTab" data-kind="${k}" aria-pressed="${vault.tab===k}">${label} (${n})</button>`).join('');
+ if(vault.tab==='gym'){
+ const list=db.studios.filter(archived75);
+ return '<div class="sectionSticky vaultHead allExerciseHead"><div class="row">'+backUI()+'<h1>'+t('Archiv','Archive')+'</h1>'+settingHelpButton('archiveInfo')+'</div><div class="vaultTabs">'+tabs+'</div></div>'+(list.map(n=>{
+ const rows=db.devices.filter(d=>d.studio===n),count=new Set(rows.map(d=>d.card)).size;
+ return '<div class="panel vaultItem"><div class="row">'+glyph('gym')+'<div class="grow"><strong>'+esc(n)+'</strong><div class="small muted">'+rows.length+t(' Varianten · ',' variants · ')+count+t(' Übungen',' exercises')+'</div></div></div><div class="vaultActions"><button class="formRound deleteFormIcon" data-action="deleteStudio" data-name="'+attr(n)+'" aria-label="'+t('Löschen','Delete')+'">'+trashGlyph()+'</button><button class="vaultRestore" data-action="gymRestore75" data-name="'+attr(n)+'">'+archiveIcon(true)+t('Wiederherstellen','Restore')+'</button></div></div>'
+ }).join('')||'<div class="empty">'+t('Keine archivierten Studios','No archived gyms')+'</div>')
+ }
  const all=variant?ds:cs;
  const filtered=vault.moving?vault.moving.map(variant?device:card).filter(Boolean):vaultItems(all,variant);
  const rows=filtered.map((item,index)=>{
   if(vault.moving)return `<div class="panel row"><strong class="grow">${esc(exerciseLabel(item))}</strong><div class="planArrow">${[-1,1].map(delta=>`<button data-action="vaultMove" data-id="${item.id}" data-delta="${delta}" ${index+delta<0||index+delta>=filtered.length?'disabled':''}>${delta<0?'↑':'↓'}</button>`).join('')}</div></div>`;
-  const c=variant?card(item.card):item,locked=variant&&c?.archived;
+  const c=variant?card(item.card):item,locked=variant&&(c?.archived||archived75(item.studio));
   const n=variant?item.history.length:db.devices.filter(d=>d.card===item.id).length;
   const info=variant?esc(exerciseLabel(c))+' · '+esc(studioLabel(item.studio)):n+' '+t(n===1?'Variante':'Varianten',n===1?'variant':'variants');
   const label=t('Wiederherstellen','Restore'),remove=t('Endgültig löschen','Permanently delete');
   const args=' data-id="'+item.id+'" data-kind="'+vault.tab+'"';
-  return `<div class="panel vaultItem" data-match="${attr([exerciseLabel(item),exerciseLabel(c),item.studio].join(' ').toLocaleLowerCase())}"><div class="row">${thumb(item.photo,true,true,variant)}<div class="grow"><div class="cardname">${esc(exerciseLabel(item))}</div><div class="small muted">${info}</div>${locked?'<div class="small muted">'+t('Zuerst Übung wiederherstellen','Restore exercise first')+'</div>':''}</div></div><div class="vaultActions"><button class="formRound deleteFormIcon" data-action="vaultDelete"${args} aria-label="${remove}">${trashGlyph()}</button><button class="vaultRestore" data-action="vaultRestore"${args} ${locked?'disabled':''}>${archiveIcon(true)}${label}</button></div></div>`
+  return `<div class="panel vaultItem" data-match="${attr([exerciseLabel(item),exerciseLabel(c),item.studio].join(' ').toLocaleLowerCase())}"><div class="row">${thumb(item.photo,true,true,variant)}<div class="grow"><div class="cardname">${esc(exerciseLabel(item))}</div><div class="small muted">${info}</div>${locked?'<div class="small muted">'+(archived75(item.studio)?t('Studio archiviert','Gym archived'):t('Zuerst Übung wiederherstellen','Restore exercise first'))+'</div>':''}</div></div><div class="vaultActions"><button class="formRound deleteFormIcon" data-action="vaultDelete"${args} aria-label="${remove}">${trashGlyph()}</button><button class="vaultRestore" data-action="vaultRestore"${args} ${locked?'disabled':''}>${archiveIcon(true)}${label}</button></div></div>`
  }).join('');
  return `<div class="sectionSticky vaultHead allExerciseHead"><div class="row">${backUI()}<h1>${t('Archiv','Archive')}</h1>${settingHelpButton('archiveInfo')}</div><div class="vaultTabs">${tabs}</div>${vaultToolbar()}</div>${rows}<div class="empty" id="vaultEmpty">${all.length?t('Keine Treffer','No matches'):variant?t('Keine archivierten Varianten','No archived variants'):t('Keine archivierten Übungen','No archived exercises')}</div>`
 }
@@ -872,12 +900,12 @@ function vaultAction(a,el){
  if(vaultEdit(a,el))return;
  if(a==='vaultOpen'){vault.panel='';vault.moving=false;vault.filters=vaultOptions();state.menuOpen=false;state.noticeDeviceId=null;state.allSortDraft=null;state.categorySortEditing=false;state.openLog=null;vault.query='';vault.tab='card';show('archive');return}
  if(a==='vaultTab'){vault.panel='';vault.moving=false;vault.filters=vaultOptions();vault.tab=kind;vault.query='';render();window.scrollTo(0,0);return}
- if(a==='vaultPast'){vault.past=id;show('past');return}
+ if(a==='vaultPast'){chart74.open=false;vault.past=id;show('past');return}
  if(a==='vaultRemoveEntry'){state.confirm={kind:'pastEntry',id,date:el.dataset.date,name:dateFmt(el.dataset.date)};render();return}
  if(!item)return;
  if(a==='vaultDelete'){state.confirm={kind,id,name:exerciseLabel(item)};render();return}
  if(a==='vaultStore'){state.confirm={kind:'archiving',target:kind,id,name:exerciseLabel(item)};render();return}
- if(a==='vaultRestore'&&!(kind==='device'&&card(item.card)?.archived)){
+ if(a==='vaultRestore'&&!(kind==='device'&&(card(item.card)?.archived||archived75(item.studio)))){
   item.archived=false;if(!save())item.archived=true;
   render()
  }
@@ -903,14 +931,14 @@ function archivePrompt(c){
 }
 function pastUI(){
  const entries=journal().filter(x=>x.d.id===vault.past).sort((a,b)=>b.h.date.localeCompare(a.h.date));
- return entries.map(({h,c,d})=>{
+ return (entries.length?historyChart74({...entries[0].d,unit:entries[0].h.unit}):'')+entries.map(({h,c,d})=>{
  const prev=priorFor(d,h),gain=progress(h,prev)[0];
  return `<div class="panel"><div class="row"><strong class="grow">${esc(exerciseLabel(c))}</strong><button class="formRound deleteFormIcon" aria-label="${uiText('Trainingseintrag löschen','Delete workout record')}" data-action="vaultRemoveEntry" data-id="${d.id}" data-date="${attr(h.date)}">${trashGlyph()}</button></div><div class="small muted">${esc(variantLabel68(d))} · ${esc(studioLabel(d.studio))}</div><p class="small muted">${dateFmt(h.date)}</p>${historical(h)?loggedPairs(h,prev):'<strong>'+formattedPair(h,unitOf(h))+'</strong>'+historySets(h)+(gain?'<div class="status">↗ '+esc(gain)+'</div>':'')}<div class="tags">${tags(c)}</div></div>`
  }).join('')||'<div class="empty">'+uiText('Keine Einträge','No records')+'</div>'
 }
 function logLink(x){
  const current=device(x.d.id);
- return current&&!current.archived&&!card(current.card)?.archived?'data-action="openCard" data-id="'+x.c.id+'"':'data-action="vaultPast" data-id="'+x.d.id+'"'
+ return current&&!archived75(current.studio)&&!current.archived&&!card(current.card)?.archived?'data-action="openCard" data-id="'+x.c.id+'"':'data-action="vaultPast" data-id="'+x.d.id+'"'
 }
 
 captureSessions();reserveIds();
@@ -1132,7 +1160,7 @@ const sortEntries=(items,variants=false)=>{if(inSmart())return items;const mode=
 const sortGlyph=()=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4m-4 4 4-4 4 4M17 4v16m-4-4 4 4 4-4"/></svg>';
 const compactSortRows=(action,mode,category=false,archive=false)=>{const label=k=>allSortOptions().find(x=>x[0]===k)[1],row=(k,text,active=mode===k,direction='')=>`<button class="sortOption" data-action="${action}" data-mode="${k}" aria-label="${label(k)}" aria-pressed="${active}"><span>${text}</span>${direction?`<span class="sortDirection">${direction}</span>`:''}</button>`;return `<div class="sortManualRow">${row('manual',uiText('Individuell','Custom'))}<button class="sortEdit" data-action="${archive?'vaultOrder':category?'categorySortEdit':'allSortEdit'}">${uiText('Reihenfolge ändern','Edit order')}</button></div>`+row(mode==='az'?'za':'az',uiText('Alphabetisch','Alphabetical'),['az','za'].includes(mode),mode==='za'?'Z–A':'A–Z')+(category||simpleMode()?'':row(mode==='recent'?'old':'recent',uiText('Zuletzt trainiert','Last trained'),['recent','old'].includes(mode),mode==='old'?uiText('Alt–Neu','Old–New'):uiText('Neu–Alt','New–Old')))+row('new',label('new'))+`<button class="filterCollapse sortCollapse" data-action="${archive?'vaultClose':category?'categorySortToggle':'closeAllSort'}" aria-label="${uiText('Sortierung zuklappen','Collapse sorting')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>`};
 const allSortMenu=()=>state.allSortOpen?`<div class="panel allSortMenu">${compactSortRows('allSortSelect',allSortMode())}</div>`:'';
-const hasStudioFilter=()=>db.studios.length>0;
+const hasStudioFilter=()=>filterGyms75().length-1>0;
 
 const universalGym='Studioübergreifend';
 const defaultStudio=()=>db.studios.includes(db.defaultStudio)?db.defaultStudio:universalGym;
@@ -1141,7 +1169,7 @@ function selectDefaultStudio(name){
  const old=db.defaultStudio;db.defaultStudio=name;
  if(!save()){if(old===undefined)delete db.defaultStudio;else db.defaultStudio=old;}
 }
-let listGyms=[];
+let listGyms=[],training75=null;
 function toggleGym(name){
  const before=focus.studios;
  let next=toggle(before,name);
@@ -1153,7 +1181,7 @@ function toggleGym(name){
 }
 const studioMatch=(d,selection)=>!selection.length||selection.includes(d.studio);
 const listGymFilter=()=>hasStudioFilter()?listGyms:[];
-const visibleVariant=d=>!d.archived&&!card(d.card)?.archived&&(!inSmart()||available(d))&&studioMatch(d,listGymFilter());
+const visibleVariant=d=>!archived75(d.studio)&&!d.archived&&!card(d.card)?.archived&&(!inSmart()||available(d))&&studioMatch(d,listGymFilter());
 const listFilterCount=()=>state.filters.length+listGymFilter().length+Number(!!(db.muscleRoles&&state.primaryOnly));
 const filterKeyV2='gymcards-v2-session-filter';
 let cachedFilterV2='';
@@ -1165,6 +1193,12 @@ function restoreFilterV2(){
  }catch{}
 }
 function keepFilterV2(){
+ if(review75()){
+ if(!training75){training75={tags:state.filters,gyms:listGyms,primary:state.primaryOnly};state.filters=[];listGyms=[];state.primaryOnly=false}
+ return
+ }
+ if(training75){state.filters=training75.tags;listGyms=training75.gyms.filter(n=>!archived75(n));state.primaryOnly=training75.primary;training75=null}
+
  const v=JSON.stringify({tags:state.filters,gyms:listGyms,primary:state.primaryOnly});
  if(v===cachedFilterV2)return;
  try{sessionStorage.setItem(filterKeyV2,v);cachedFilterV2=v}catch{}
@@ -1181,7 +1215,7 @@ function filterButtonV2(){
 }
 function gymTags(){
  if(!hasStudioFilter())return '';
- return `<div class="space"></div><div class="small muted">${uiText('Studios','Gyms')}</div><div class="tags">${smartStudios().map(n=>`<button class="tag choose ${listGyms.includes(n)?'on':''}" data-action="focusTag" data-key="studios" data-name="${attr(n)}" aria-pressed="${listGyms.includes(n)}">${esc(studioLabel(n))}</button>`).join('')}</div>`
+ return `<div class="space"></div><div class="small muted">${uiText('Studios','Gyms')}</div><div class="tags">${filterGyms75().map(n=>`<button class="tag choose ${listGyms.includes(n)?'on':''}" data-action="focusTag" data-key="studios" data-name="${attr(n)}" aria-pressed="${listGyms.includes(n)}">${(archived75(n)?archiveIcon():'')+esc(studioLabel(n))}</button>`).join('')}</div>`
 }
 const focus={active:false,expanded:new Set(),get search(){return state.searchText},set search(value){state.searchText=value},searchOpen:false,hideDone:localStorage.getItem('gymcards-focus-hide-done')!=='false',open:false,get tags(){return state.filters},set tags(value){state.filters=value},get studios(){return listGymFilter()},set studios(values){listGyms=hasStudioFilter()?values:[]},drafts:new Map(),y:0,returnState:null};
 const focusAvailable=()=>focus.active?state.screen==='focus':state.screen==='home'&&(state.tab==='all'||listScoped())&&!state.allSortDraft&&!state.menuOpen&&!state.confirm;
@@ -1734,6 +1768,7 @@ ${settings}${studios}<div class="backupRow archiveMenuRow"><button data-action="
 <div id="backupDetails74" ${unfold74?'':'hidden'}>
 <div class="backupRow files74"><span>${uiText('Datei','File')}</span>${settingHelpButton('backupInfo')}${choices}</div>
 ${auto74.switchUI()}
+${unitSwitch(uiText("Backup-Erinnerung","Backup reminder"),uiText("Aus","Off"),uiText("Ein","On"),reminder().enabled!==false,"backupSwitch")}
 <button type="button" class="copies74" data-action="autoList74">${uiText('Sicherungen anzeigen','View backups')}<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div></div>
 <button data-action="guide">${glyph('help')}${uiText('Anleitung','User guide')}</button>
@@ -1963,7 +1998,7 @@ function studioCount(s){
 const standardStudioBadge=s=>defaultStudio()===s?'<span class="standardStudioBadge">'+uiText('Standard','Default')+'</span>':'';
 const studioStar=s=>{const active=defaultStudio()===s,label=active?uiText('Standardstudio','Default gym'):uiText('Als Standard auswählen','Set as default');
  return `<button type="button" class="iconBtn studioStar" data-action="defaultStudio" data-name="${attr(s)}" aria-label="${attr(label+': '+s)}" aria-pressed="${active}" title="${attr(label)}"><svg class="glyph" viewBox="0 0 24 24" fill="${active?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 2.8 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.18l-5.63 2.97 1.08-6.3L2.9 9.4l6.3-.9Z"/></svg></button>`};
-const studiosUI=()=>`<div class="panel row"><div class="grow"><div class="studioTitleRow"><strong>🔒 ${esc(studioLabel(universalGym))}</strong>${standardStudioBadge(universalGym)}</div><div class="small muted">${uiText('Fester Eintrag, nicht bearbeitbar.','Fixed entry, cannot be edited.')}</div></div>${studioStar(universalGym)}</div>${db.studios.map(s=>`<div class="categorySwipe studioSwipe">${manageActions(s,'Studio',true)}<div class="panel row categorySwipeFront"><div class="grow"><div class="studioTitleRow"><strong>${esc(s)}</strong>${standardStudioBadge(s)}</div><div class="small muted">${studioCount(s)}</div></div>${manageActions(s,'Studio')}${studioStar(s)}</div></div>`).join('')}`;
+const studiosUI=()=>`<div class="panel row"><div class="grow"><div class="studioTitleRow"><strong>🔒 ${esc(studioLabel(universalGym))}</strong>${standardStudioBadge(universalGym)}</div><div class="small muted">${uiText('Fester Eintrag, nicht bearbeitbar.','Fixed entry, cannot be edited.')}</div></div>${studioStar(universalGym)}</div>${gyms75().map(s=>`<div class="categorySwipe studioSwipe">${manageActions(s,'Studio',true)}<div class="panel row categorySwipeFront"><div class="grow"><div class="studioTitleRow"><strong>${esc(s)}</strong>${standardStudioBadge(s)}</div><div class="small muted">${studioCount(s)}</div></div><button class="formRound arch75" data-action="gymArchive75" data-name="${attr(s)}" aria-label="${uiText('Studio archivieren','Archive gym')}">${archiveIcon()}</button>${manageActions(s,'Studio')}${studioStar(s)}</div></div>`).join('')}`;
 const plusGlyph=()=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const saveGlyph=()=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h14l4 4v14H3zM7 3v7h10V3M7 21v-7h10v7"/></svg>';
 const trashGlyph=()=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
@@ -1972,7 +2007,7 @@ const photoForm=(photo,target)=>`<div class="line compactFormLine"></div><div cl
 const formActions=(target)=>`<div class="compactFormActions">${state.editing&&!draft69?`<button class="formRound deleteFormIcon" data-action="delete${target}" aria-label="${target==='Card'?uiText('Übung löschen','Delete exercise'):uiText('Variante löschen','Delete variant')}">${trashGlyph()}</button><button type="button" class="formRound" data-action="vaultStore" data-kind="${target==='Card'?'card':'device'}" data-id="${target==='Card'?state.cardId:state.deviceId}" aria-label="${uiText('Archivieren','Archive')}">${archiveIcon()}</button>${target==='Device'?`<button type="button" class="formRound" data-action="relocate74" aria-label="${uiText('Variante verschieben','Move variant')}" title="${uiText('Variante verschieben','Move variant')}"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9V4h7l3 3h8v13H3v-4M2 12h12m-4-4 4 4-4 4"/></svg></button>`:''}`:''}<button class="formRound formSaveIcon" data-action="save${target}" aria-label="${uiText('Speichern','Save')}">${saveGlyph()}</button></div>`;
 const tagChooser=(label,k,selected)=>k==='muscles'&&db.muscleRoles?'<div class="formlabel">'+label+'</div><div class="tags">'+db.muscles.map(draftMuscle).join('')+'</div>'+roleLegend():`<div class="formlabel">${label}</div><div class="tags">${db[k].map(t=>`<button class="tag choose ${selected.includes(t)?'on':''}" data-action="draftTag" data-key="${k}" data-name="${attr(t)}">${esc(categoryLabel(t,k))}</button>`).join('')}</div>`;
 const cardForm=()=>{const d=state.cardDraft;return `<div class="panel compactEditForm"><label class="formlabel" for="cardName">${uiText('Übungsname','Exercise name')}</label><input id="cardName" class="field" value="${attr(variantLabel68(d))}" placeholder="${uiText('z. B. Brustpresse','e.g. Chest press')}">${tagChooser(uiText('Muskelgruppen','Muscle groups'),'muscles',d.muscles)}${pending69?'':tagChooser(uiText('Trainingspläne','Workout plans'),'plans',d.plans)}${photoForm(d.photo,'card')}${formActions('Card')}</div>`};
-const deviceForm=()=>{const d=state.deviceDraft;return `<div class="panel compactEditForm">${direct69?'<h3 style="margin:0 0 15px">'+esc(exerciseLabel(card(direct69)))+'</h3>':''}<label class="formlabel" for="deviceName">${uiText('Variantenname','Variant name')}</label><input id="deviceName" class="field" value="${attr(variantLabel68(d))}" placeholder="${uiText('Variantenname','Variant name')}"><label class="formlabel" for="deviceStudio">${uiText('Studio / Zuordnung','Gym / Assignment')}</label><select class="field" id="deviceStudio">${['Studioübergreifend',...db.studios].map(s=>`<option value="${attr(s)}" ${d.studio===s?'selected':''}>${esc(studioLabel(s))}</option>`).join('')}</select><div class="weightOptions74">${unitSwitch(uiText('Gewichtseinheit','Weight unit'),'kg','lb',unitOf(d)==='lb','deviceUnit')}${assistSwitch74(d)}</div>${photoForm(d.photo,'device')}${formActions('Device')}</div>`};
+const deviceForm=()=>{const d=state.deviceDraft;return `<div class="panel compactEditForm">${direct69?'<h3 style="margin:0 0 15px">'+esc(exerciseLabel(card(direct69)))+'</h3>':''}<label class="formlabel" for="deviceName">${uiText('Variantenname','Variant name')}</label><input id="deviceName" class="field" value="${attr(variantLabel68(d))}" placeholder="${uiText('Variantenname','Variant name')}"><label class="formlabel" for="deviceStudio">${uiText('Studio / Zuordnung','Gym / Assignment')}</label><select class="field" id="deviceStudio">${['Studioübergreifend',...gyms75()].map(s=>`<option value="${attr(s)}" ${d.studio===s?'selected':''}>${esc(studioLabel(s))}</option>`).join('')}</select><div class="weightOptions74">${unitSwitch(uiText('Gewichtseinheit','Weight unit'),'kg','lb',unitOf(d)==='lb','deviceUnit')}${assistSwitch74(d)}</div>${photoForm(d.photo,'device')}${formActions('Device')}</div>`};
 const recordSymbol=done=>`<span class="focusRecord" aria-hidden="true">${done?'✓':'<i></i>'}</span>`;
 const valueEditGlyph=()=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h7m4 0h7M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>';
 const deviceUI=d=>{const h=last(d),done=!simpleMode()&&d.history.some(x=>x.date===today()),editing=state.openLog===d.id,pending=!!d.plannedNext,v=trainingValues(d),recorded=focusRecorded(d.history.find(x=>x.date===today()),v,d);
@@ -1980,7 +2015,7 @@ const icon=(action,name,de,en)=>`<button class="iconBtn${action==='notes'?noteMa
 return `<div class="panel variantPanel"><div class="deviceTop"><div class="variantPhoto">${thumb(d.photo,true,true,true)}</div><div class="grow variantHeaderInfo"><div class="variantTitleRow"><div class="deviceName" title="${attr(variantLabel68(d))}">${esc(variantLabel68(d))}</div><div class="deviceIcons">${icon('history','history','Trainingsverlauf','Workout history')}${icon('notes','notes','Notizen','Notes')}${icon('editDevice','edit','Variante bearbeiten','Edit variant')}</div></div><div class="variantHeaderStatuses">${done?`<div class="status doneStatus">${completedLabel(d,d.history.find(x=>x.date===today()))}</div>`:''}${pending?`<div class="status variantPending">${uiText('↗ Steigerung vorgemerkt','↗ Increase planned')}</div>`:''}</div></div><div class="variantMetaRow"><div class="small muted variantLastWorkout">${simpleMode()?'':h?uiText('Letzte Einheit: ','Last workout: ')+dateFmt(h.date):uiText('Noch keine Einheit','No workout yet')}</div>${setsControl(d)}</div></div>
 <div class="line variantLine"></div><div class="variantBottom">${multi(d)?setSummary(d):`<div class="variantValues"><div class="small muted">${uiText('Trainingswerte','Workout values')}</div><div class="variantWeight">${v.weight!==''||v.reps!==''?`${esc(v.weight||'–')} ${unitOf(d)} × ${esc(v.reps||'–')} ${uiText('Wdh.','Reps')}`:uiText('Noch keine Werte','No values yet')}</div><div class="status tiny variantIncrease">${counter03(d)}</div></div>`}<div class="variantActions focusActions variantControlPanel">${simpleMode()?'':`<button data-action="recordLog" data-id="${d.id}" aria-label="${uiText('Aufzeichnen','Record')}" ${recorded?'disabled':''}>${uiText('Aufzeichnen','Record')}${recordSymbol(recorded)}</button>`}<button data-action="toggleNextPlanned" data-id="${d.id}" role="switch" aria-checked="${pending}">${uiText('Steigerung vormerken','Increase next time')}<span class="focusTrack ${pending?'on':''}"><i></i></span></button><button data-action="openLog" data-id="${d.id}" aria-expanded="${editing}">${uiText('Werte ändern','Edit values')}<span class="focusRecord editValueRound">${valueEditGlyph()}</span></button></div></div>
 ${editing?`<div class="line compactInputLine"></div>${multi(d)?`<div class="variantInputRow multiInput">${rowFields(d,'card')}`:`<div class="grid2 variantInputRow"><div><label class="formlabel" for="logWeight">${uiText('Gewicht','Weight')} (${unitOf(d)})</label><input id="logWeight" class="field" type="number" min="0" step="any" inputmode="decimal" value="${attr(state.logWeight)}"></div><div><label class="formlabel" for="logReps">${uiText('Wdh.','Reps')}</label><input id="logReps" class="field" type="number" min="1" step="1" inputmode="numeric" value="${attr(state.logReps)}"></div>`}<div class="logSaveRow"><button class="formRound formSaveIcon" data-action="saveTrainingValues" aria-label="${uiText('Werte speichern','Save values')}">${saveGlyph()}</button></div></div>`:''}</div>${state.notice&&state.noticeDeviceId===d.id?`<div class="notice variantNotice" role="status">${esc(translateNotice(state.notice))}</div>`:''}`};
-const cardUI=()=>{const c=card(state.cardId);if(!c)return uiText('<div class="empty">Übung nicht gefunden.</div>','<div class="empty">Exercise not found.</div>');const studios=['Studioübergreifend',...db.studios];
+const cardUI=()=>{const c=card(state.cardId);if(!c)return uiText('<div class="empty">Übung nicht gefunden.</div>','<div class="empty">Exercise not found.</div>');const studios=['Studioübergreifend',...gyms75()];
 const variants=liveDevices().filter(d=>d.card===c.id);
 const shown=variants.filter(visibleVariant).length;
 const reduced=listGymFilter().length>0&&shown<variants.length;
@@ -2173,8 +2208,8 @@ function updatePhotoOverlay(){const overlay=$('photoOverlay');if(!overlay)return
  overlay.hidden=false;overlay.innerHTML=`${uiText("<div class=\"photoLightbox\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gerätefoto in Großansicht\"><button type=\"button\" class=\"photoClose\" data-action=\"closeZoom\" aria-label=\"Bild schließen\">×</button><img decoding=\"sync\" src=\"","<div class=\"photoLightbox\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Full-size machine photo\"><button type=\"button\" class=\"photoClose\" data-action=\"closeZoom\" aria-label=\"Close image\">×</button><img decoding=\"sync\" src=\"")}${attr(state.zoomPhoto)}" alt="${uiText('Gerätefoto vollständig vergrößert','Full-size machine photo')}"></div>`;document.body.classList.add('photoOpen');overlay.querySelector('.photoClose').focus({preventScroll:true})}
 $('photoOverlay').addEventListener('click',e=>{if(e.target.closest('[data-action="closeZoom"]')||e.target.classList.contains('photoLightbox')){state.zoomPhoto=null;updatePhotoOverlay()}});
 function settingHelp(key){
- if(key==='autoSwitch74')return ['Auto-Backup',uiText('An Tagen mit Änderungen sichert GymCards deine Daten automatisch auf diesem Gerät. Die letzten sieben Tagessicherungen bleiben erhalten.','GymCards saves changes automatically on this device. It keeps the last seven days with changes.')];
- if(key==='assistance74')return [uiText('Gewicht als Unterstützung','Weight as assistance'),uiText('Aktiviere diese Einstellung, wenn dich das Gerät unterstützt. Bei gleichen Wiederholungen bedeutet weniger Unterstützung mehr Eigenleistung.','Enable this when the machine assists you. At the same rep count, less assistance means more effort.')]
+ if(key==='autoSwitch74')return ['Auto-Backup',uiText('An Tagen mit Änderungen sichert GymCards deine Daten automatisch auf diesem Gerät. Die letzten sieben Tagessicherungen bleiben erhalten.\n\nDas Auto-Backup ersetzt keine externe Datensicherung.','GymCards saves changes automatically on this device. It keeps the last seven days with changes.\n\nAuto backup does not replace an external backup.')];
+ if(key==='assistance74')return [uiText('Gewicht als Unterstützung','Weight as assistance'),uiText('Bei unterstützenden Geräten, wie einer Klimmzugmaschine, entspricht das eingestellte Gewicht der Unterstützung. Je weniger Unterstützung du benötigst, desto mehr Kraft bringst du selbst auf.','Enable this when the machine assists you. At the same rep count, less assistance means more effort.')]
  if(key==='designB')return [uiText('Modusauswahl','Mode selector'),'']
  if(key==='smartInfo')return ['Smart Training',uiText(`Smart Training erstellt dir automatisch einen Trainingsplan auf Basis deiner bisherigen Aufzeichnungen.
 
@@ -2203,14 +2238,14 @@ It considers three factors:
 Training volume includes sets from the last 7, 14 or 28 days. Exercises and muscle groups you haven’t trained during this period receive the maximum score for time since last training.`)]
  if(key==='defaultSets')return [uiText('Standardsatzanzahl','Default sets'),uiText('Hier legst du fest, wie viele Sätze bei neuen Varianten voreingestellt sind. Bestehende Varianten bleiben unverändert. Tippe in einer Variante auf die Satzanzahl, um sie anzupassen oder einzelne Sätze zu erfassen.','Choose the default number of sets for new variants. Existing variants stay unchanged. Tap the set count in a variant to change it or record individual sets.')];
  if(key==='edgeV2')return [uiText('Zurück-Button','Back button'),uiText('Links oder rechts\nWähle die Bildschirmseite und ziehe den Button am Rand auf die gewünschte Höhe.\n\nAus\nDer Button wird ausgeblendet.\n\nDu kannst bei allen drei Einstellungen vom linken Bildschirmrand nach rechts wischen, um zurückzugehen.','Left or right\nChoose a side and drag the button along the edge to adjust its height.\n\nOff\nThe button is hidden.\n\nYou can always swipe right from the left edge to go back.')];
- if(key==='archiveInfo')return [uiText('Archiv','Archive'),uiText('Archiviere Übungen oder Varianten beim Bearbeiten. Deine Trainingsdaten bleiben erhalten.\n\nWähle im Archiv „Übungen“ oder „Varianten“ und tippe auf „Wiederherstellen“. Ist die gesamte Übung archiviert, stelle sie zuerst wieder her.','Archive exercises or variants while editing them. Your training data is preserved.\n\nIn the archive, choose Exercises or Variants and tap Restore. If the entire exercise is archived, restore it first.')];
+ if(key==='archiveInfo')return [uiText('Archiv','Archive'),uiText('Archiviere Übungen, Varianten oder Studios, die du aktuell nicht benötigst. Deine Trainingsdaten bleiben erhalten.\n\nIm Archiv kannst du sie jederzeit wiederherstellen. Ist die zugehörige Übung oder das Studio archiviert, stelle sie zuerst wieder her.','Archive exercises, variants or gyms you no longer use. Your training data is preserved.\n\nRestore archived items at any time. Restore the exercise and gym first if either is archived.')];
  if(key==='backupInfo'){
   const last=reminder().exportDate;
-  return ['Backup',uiText('GymCards speichert deine Daten auf diesem Gerät. Sichere sie regelmäßig über „Export“ außerhalb der App. Ein Import ersetzt alle aktuellen Daten.\n\nNach einer Aufzeichnung oder geänderten Trainingswerten im Simple Mode erscheint die Erinnerung ab dem nächsten Tag höchstens einmal täglich. Du kannst sie in den Einstellungen ausschalten.','GymCards stores your data on this device. Use Export regularly to save a copy outside the app. Import replaces all current data.\n\nAfter recording a workout or changing training values in Simple Mode, reminders appear at most once a day starting the next day. Turn them off in Settings.')+'\n\n'+uiText('Letzter Export: ','Last export: ')+(last?dateFmt(last):uiText('Noch kein Export erfasst','No export recorded yet'))]
+  return ['Backup',uiText('GymCards speichert deine Daten auf diesem Gerät. Sichere sie regelmäßig über „Export“ außerhalb der App, beispielsweise in deiner Cloud.\n\nEin Import ersetzt alle aktuellen Daten.','GymCards stores your data on this device. Use Export regularly to save a copy outside the app. Import replaces all current data.\n\nAfter recording a workout or changing training values in Simple Mode, reminders appear at most once a day starting the next day. Turn them off in Settings.')+'\n\n'+uiText('Letzter Export: ','Last export: ')+(last?dateFmt(last):uiText('Noch kein Export erfasst','No export recorded yet'))]
  }
  switch(key){
-  case 'backupSwitch':return [uiText('Backup-Erinnerung','Backup reminder'),uiText('Nach einer Trainingsaufzeichnung oder einer Änderung deiner Trainingswerte im Simple Mode erinnert dich GymCards ab dem nächsten Tag beim Öffnen der App an ein Backup. Die Erinnerung erscheint höchstens einmal täglich, bis du ein Backup exportierst.','After you record a workout or change your training values in Simple Mode, GymCards reminds you to back up when you open the app starting the next day. The reminder appears at most once a day until you export a backup.')];
-  case 'simpleSwitch':return ['Simple Mode',uiText('Du änderst nur deine Werte. Höheres Gewicht oder mehr Wiederholungen bei gleichem Gewicht erscheinen im Verlauf. Logbuch, Statistik und Smart Training pausieren. Beim Ausschalten kehrt deine bisherige Smart-Training-Einstellung zurück.','Edit values without logging workouts. More weight or more reps at the same weight appear in history. The logbook, statistics and Smart Training pause. Your previous Smart Training setting returns when you turn this mode off.')];
+  case 'backupSwitch':return [uiText('Backup-Erinnerung','Backup reminder'),uiText('Nach einer Trainingsaufzeichnung oder einer Änderung deiner Daten erinnert dich GymCards ab dem nächsten Tag beim Öffnen der App an ein Backup. Die Erinnerung erscheint höchstens einmal täglich, bis du ein Backup exportierst.','After recording a workout or changing your data, GymCards reminds you to back up when you open the app starting the next day. The reminder appears at most once a day until you export a backup.')];
+  case 'simpleSwitch':return ['Simple Mode',uiText('Du änderst nur deine Trainingswerte. Steigerungen bei Gewicht oder Wiederholungen erscheinen im Trainingsverlauf der Variante. Logbuch, Statistik und Smart Training pausieren und werden nach dem Beenden des Simple Mode wieder aktiviert.','Edit values without logging workouts. More weight or more reps at the same weight appear in history. The logbook, statistics and Smart Training pause. Your previous Smart Training setting returns when you turn this mode off.')];
   case 'modeHelp':{
    const intro=deck48.cards?uiText('Wische zwischen Übungen und wähle eine Variante. Die Liste unten öffnet den Stapel. Mit den Wechselpfeilen tauschst du die aktuelle Übung für dieses Training.','Swipe through exercises and select a variant. Open the stack with the list button. Use the swap arrows to replace this exercise for the current workout.'):uiText('Tippe auf einen Übungsnamen, um die Varianten aufzuklappen. Nutze Suche und Filter für die Auswahl. Die Wechselpfeile neben dem Namen tauschen die Übung für dieses Training.','Tap an exercise name to expand its variants. Search or filter the list. The arrows beside the name replace the exercise for this workout.');
    return [deck48.cards?uiText('Kartenmodus','Card mode'):uiText('Stapelmodus','Focus mode'),intro+' '+(simpleMode()?uiText('Im Simple Mode werden Werte direkt gespeichert. Nur Steigerungen erscheinen im Verlauf.','Simple Mode saves values directly. Only increases appear in history.'):uiText('Passe Gewicht und Wiederholungen an. Mit der roten Taste zeichnest du auf. Das Diagramm zeigt deinen Trainingsstand.','Adjust weight and reps. Tap the red button to record. The chart shows your progress.'))]
@@ -2274,7 +2309,7 @@ ${unitSwitch(uiText("Farbschema","Color scheme"),uiText("Dunkel","Dark"),uiText(
 ${unitSwitch(uiText('Sprache','Language'),'DE','EN',language==='en','language')}
 ${unitSwitch(uiText('Modusauswahl','Mode selector'),'V1','V2',useB,'designB')}
 <div class="settingRow edgeRow68"><span class="settingLabel">${uiText('Zurück-Button','Back button')}${settingHelpButton('edgeV2')}</span><div class="settingSwitch edgeOptions68" role="group" aria-label="${uiText('Zurück-Button','Back button')}">${['left','right','off'].map((k,i)=>`<button class="${edge68===k?'selected':''}" data-action="edgeV2" data-edge="${k}" aria-pressed="${edge68===k}">${[uiText('Links','Left'),uiText('Rechts','Right'),uiText('Aus','Off')][i]}</button>`).join('')}</div></div>
-${unitSwitch(uiText("Backup-Erinnerung","Backup reminder"),uiText("Aus","Off"),uiText("Ein","On"),reminder().enabled!==false,"backupSwitch")}
+
 ${unitSwitch(uiText("Gewichtseinheit","Weight unit"),'kg','lb',defaultUnit()==='lb','defaultUnit')}
 <div class="settingRow"><span class="settingLabel">${uiText('Standardsatzanzahl','Default sets')}${settingHelpButton('defaultSets')}</span><select class="field defaultSetsSelect" id="defaultSets" aria-label="${uiText('Standardsatzanzahl','Default sets')}">${Array.from({length:9},(_,i)=>i+1).map(n=>`<option value="${n}" ${n===defaultSets()?'selected':''}>${n}</option>`).join('')}</select></div>
 ${globalSets58&&unitSwitch(uiText("Einzelne Sätze erfassen","Record individual sets"),uiText("Aus","Off"),uiText("Ein","On"),!!db.separateSets,"separateSets")||""}
@@ -2333,7 +2368,7 @@ function measureAppViewport(){
  const root=document.documentElement,vv=window.visualViewport;
  const layoutHeight=window.innerHeight||root.clientHeight;
  const width=root.clientWidth||window.innerWidth;
- const useVisual=vv&&vv.height>0&&Math.abs((vv.scale||1)-1)<.01;
+ const useVisual=navigator.standalone!==true&&vv&&vv.height>0&&Math.abs((vv.scale||1)-1)<.01;
  const height=Math.round(useVisual?vv.height:layoutHeight);
  const bottom=Math.round(height+(useVisual?vv.offsetTop||0:0));
  if(!Number.isFinite(height)||height<=0)return;
@@ -2341,6 +2376,7 @@ function measureAppViewport(){
  // iOS's keyboard can shrink and pan the visual viewport temporarily. Don't
  // move the navigation above it or change the full-page minimum height.
  if(appViewport&&Math.abs(width-appViewport.width)<2&&appViewport.height-height>120&&(editing||deckKeyboardGuard64(width,height)))return;
+ if(navigator.standalone===true&&appViewport?.width===width&&Math.abs(appViewport.height-height)<80)return;
  if(appViewport?.width===width&&appViewport.height===height&&appViewport.bottom===bottom)return;
  appViewport={height,bottom,width};
  root.style.setProperty('--app-viewport-height',height+'px');
@@ -2553,7 +2589,7 @@ window.addEventListener('click',e=>{
  if(b){e.stopImmediatePropagation();if(!b.disabled&&(!e.detail||Date.now()>blockB))pickV2(+b.dataset.choice)}
 },true)
 let aboutOrigin72='home';
-const buildAbout72=new URL(document.currentScript?.src||location.href).searchParams.get('v')||'3.0.74';
+const buildAbout72=new URL(document.currentScript?.src||location.href).searchParams.get('v')||'3.0.75';
 function aboutUI72(){
  return `<article class="about72">
  <div class="brand72">${brandMark}<strong>GymCards</strong></div>
@@ -3280,7 +3316,7 @@ case 'renameStudio':state.editingName=name;state.studioName=name;render();pendin
 case 'cancelStudio':state.editingName=null;state.studioName='';render();break;
 case 'defaultStudio':selectDefaultStudio(name);render();break;
 case 'saveStudio':{const n=($('studioName')?.value||'').trim(),old=state.editingName;if(!studioCanSave(n)){state.notice='Name leer oder bereits vorhanden.';render();break}if(old){if(defaultStudio()===old)db.defaultStudio=n;listGyms=listGyms.map(x=>x===old?n:x);if(db.smart)smart().gyms=smart().gyms.map(x=>x===old?n:x);db.studios=db.studios.map(x=>x===old?n:x);db.devices.forEach(d=>{if(d.studio===old)d.studio=n})}else db.studios.push(n);state.editingName=null;state.studioName='';save();render();break}
-case 'deleteStudio':if(db.devices.some(d=>d.studio===name)){state.notice=uiText('Diesem Studio sind noch Varianten zugeordnet. Bitte ordne sie zuerst einem anderen Studio zu.','Variants are still assigned to this gym. Please reassign them before deleting it.');render();break}state.confirm={kind:'studio',name};render();break;
+case 'gymArchive75':gymChange75(name,true);break;case 'gymRestore75':gymChange75(name,false);break;case 'deleteStudio':if(db.devices.some(d=>d.studio===name)){state.notice=uiText('Diesem Studio sind noch Varianten zugeordnet. Bitte ordne sie zuerst einem anderen Studio zu.','Variants are still assigned to this gym. Please reassign them before deleting it.');render();break}state.confirm={kind:'studio',name};render();break;
 case 'cancelDelete':state.confirm=null;render();break;
 case 'confirmDelete':{const c=state.confirm;if(!c)break;
 if(c.kind==='simpleChange'){
@@ -3295,7 +3331,7 @@ if(c.kind==='pastEntry'){
  if(target){target.history=target.history.filter(h=>h.date!==c.date);if(!target.history.length)state.screen='home'}
 }
 if(c.kind==='card'||c.kind==='device')preserveDeleted(c.kind,c.id);
-if(db.smart){const s=smart();if(c.kind==='category'&&c.key==='plans'){s.offPlans=s.offPlans.filter(p=>p!==c.name);s.exceptions=s.exceptions.filter(id=>card(id)&&excluded74(card(id)).length)}if(c.kind==='category'&&c.key==='muscles')delete s.priorities['m:'+c.name];if(c.kind==='studio')s.gyms=s.gyms.filter(x=>x!==c.name);if(c.kind==='card'){s.omit=s.omit.filter(id=>id!==c.id);if(s.session?.ids)s.session.ids=s.session.ids.filter(id=>id!==c.id)}}if(c.kind==='card'){if(Array.isArray(db.allOrder))db.allOrder=db.allOrder.filter(id=>id!==c.id);db.cards=db.cards.filter(x=>x.id!==c.id);db.devices=db.devices.filter(d=>d.card!==c.id);Object.keys(db.orders).forEach(k=>db.orders[k]=db.orders[k].filter(id=>id!==c.id));state.screen='home'}if(c.kind==='device'){db.devices=db.devices.filter(d=>d.id!==c.id);state.screen='card'}if(c.kind==='history'){device(c.id).history=device(c.id).history.filter(h=>h.date!==c.date);state.editDate=null}if(c.kind==='category'){if(db.categoryCreated?.[c.key])delete db.categoryCreated[c.key][c.name];db.cards.forEach(x=>{x[c.key]=x[c.key].filter(n=>n!==c.name);if(c.key==='muscles'&&x.secondaryMuscles)x.secondaryMuscles=secondaries(x).filter(n=>n!==c.name)});if(db.categoryExerciseSort?.[c.key])delete db.categoryExerciseSort[c.key][c.name];state.filters=state.filters.filter(n=>n!==filterTag(c.key,c.name));db.categoryDefaults[c.key]=db.categoryDefaults[c.key].filter(x=>x!==c.name);db[c.key]=db[c.key].filter(x=>x!==c.name);if(c.key==='plans')delete db.orders[c.name]}if(c.kind==='studio'){if(defaultStudio()===c.name)db.defaultStudio=universalGym;db.studios=db.studios.filter(x=>x!==c.name);listGyms=hasStudioFilter()?listGyms.filter(x=>x!==c.name):[];}if(oldScreen==='archive')state.screen='archive';state.confirm=null;if(!save()){db=JSON.parse(beforeDelete);state.screen=oldScreen}else if(c.kind==='card'&&state.cardOrigin==='training'){state.screen='focus';state.cardOrigin=null}render();break}
+if(db.smart){const s=smart();if(c.kind==='category'&&c.key==='plans'){s.offPlans=s.offPlans.filter(p=>p!==c.name);s.exceptions=s.exceptions.filter(id=>card(id)&&excluded74(card(id)).length)}if(c.kind==='category'&&c.key==='muscles')delete s.priorities['m:'+c.name];if(c.kind==='studio')s.gyms=s.gyms.filter(x=>x!==c.name);if(c.kind==='card'){s.omit=s.omit.filter(id=>id!==c.id);if(s.session?.ids)s.session.ids=s.session.ids.filter(id=>id!==c.id)}}if(c.kind==='card'){if(Array.isArray(db.allOrder))db.allOrder=db.allOrder.filter(id=>id!==c.id);db.cards=db.cards.filter(x=>x.id!==c.id);db.devices=db.devices.filter(d=>d.card!==c.id);Object.keys(db.orders).forEach(k=>db.orders[k]=db.orders[k].filter(id=>id!==c.id));state.screen='home'}if(c.kind==='device'){db.devices=db.devices.filter(d=>d.id!==c.id);state.screen='card'}if(c.kind==='history'){device(c.id).history=device(c.id).history.filter(h=>h.date!==c.date);state.editDate=null}if(c.kind==='category'){if(db.categoryCreated?.[c.key])delete db.categoryCreated[c.key][c.name];db.cards.forEach(x=>{x[c.key]=x[c.key].filter(n=>n!==c.name);if(c.key==='muscles'&&x.secondaryMuscles)x.secondaryMuscles=secondaries(x).filter(n=>n!==c.name)});if(db.categoryExerciseSort?.[c.key])delete db.categoryExerciseSort[c.key][c.name];state.filters=state.filters.filter(n=>n!==filterTag(c.key,c.name));db.categoryDefaults[c.key]=db.categoryDefaults[c.key].filter(x=>x!==c.name);db[c.key]=db[c.key].filter(x=>x!==c.name);if(c.key==='plans')delete db.orders[c.name]}if(c.kind==='studio'){if(defaultStudio()===c.name)db.defaultStudio=universalGym;db.archivedGyms=(db.archivedGyms||[]).filter(n=>n!==c.name);db.studios=db.studios.filter(x=>x!==c.name);listGyms=hasStudioFilter()?listGyms.filter(x=>x!==c.name):[];}if(oldScreen==='archive')state.screen='archive';state.confirm=null;if(!save()){db=JSON.parse(beforeDelete);state.screen=oldScreen}else if(c.kind==='card'&&state.cardOrigin==='training'){state.screen='focus';state.cardOrigin=null}render();break}
 case 'photo:card':case 'photo:device':{state.photoTarget=a.split(':')[1];photo58();break}
 case 'removePhoto:card':state.cardDraft.photo=null;render();break;
 case 'removePhoto:device':state.deviceDraft.photo=null;render();break;

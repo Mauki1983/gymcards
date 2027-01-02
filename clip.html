@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="base.css?v=3.0.74"><link rel="stylesheet" href="v2.css?v=3.0.74"><style>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="base.css?v=3.0.75"><link rel="stylesheet" href="v2.css?v=3.0.75"><style>
 html,body{overflow:hidden!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important}
 html body #app{visibility:visible!important;position:relative!important;height:auto!important;min-height:0!important;display:flow-root!important;margin:0!important;padding:12px!important;width:100%!important}
 #app>.dock,#app .sectionSticky{position:static!important;transform:none!important;padding:0!important;margin:0!important}
@@ -68,7 +68,18 @@ html[data-example="variant"] #app .variantPanel{margin:0!important;width:100%;bo
  html[data-example="stack"] #app .focusList{zoom:.75}
  html[data-example="stack"] #app .focusRows{padding:10px}
 }
-</style></head><body><main id="app" inert></main><script src="clips.js?v=3.0.74"></script><script>
+#app header.focusHeader #v2logo{width:44px!important;height:44px!important;display:grid;place-items:center}
+#app .allSortStatus{position:static!important;padding:8px 0!important;font-size:12px!important}
+#app .allSortStatus button{font-size:12px!important}
+#app .statsPanel{margin:0;padding:10px}
+#app .statsPanel .statsHead strong{font-size:14px}
+#app .settingRow{gap:4px;font-size:13px}
+#app .settingLabel{min-width:0;white-space:normal}
+#app .smartRow{font-size:13px}
+#app .smartSteps,#app .smartPeriods{flex-shrink:0}
+#app .smartPanel{padding:9px}
+#app .statsPanel .statsScroll{pointer-events:none}
+html[data-example="stats"] #app .load{--columns:max(62px,28%) 1fr 30px}html[data-example="stats"] #app .loadRow>span:first-child{white-space:nowrap;font-size:12px}</style></head><body><main id="app" inert></main><script src="clips.js?v=3.0.75"></script><script>
 const q=new URLSearchParams(location.hash.slice(1)),key=q.get('key'),root=document.documentElement;
 root.dataset.example=key.slice(2);root.dataset.theme=q.get('theme')==='pink'?'pink':'dark';root.dataset.training=(key.endsWith('7')||key.endsWith('stack'))?'yes':'no';root.lang=key.slice(0,2);
 const element=document.querySelector('main');element.innerHTML=clips[key]||'';
